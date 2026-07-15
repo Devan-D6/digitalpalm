@@ -5,6 +5,7 @@ import {
   CHILD_CATEGORIES, TP1_GROUPS, ADDITIONAL_ITEMS, EMPLOYEE_CATEGORIES, MARITAL_OPTIONS,
   tp1Total, childReliefTotal, blankEpcb,
 } from '../lib/epcbForm.js';
+import { downloadPcbResultPdf } from '../lib/pcbPdf.js';
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
@@ -201,7 +202,14 @@ export default function Calculator({ settings, year }) {
       </div>
 
       <div className="card result-sticky">
-        <div className="card-h"><h2>Estimated result</h2></div>
+        <div className="card-h">
+          <h2>Estimated result</h2>
+          {res && (
+            <button className="btn ghost sm" onClick={() => downloadPcbResultPdf(f, res, { year })} title="Download this estimate as a PDF">
+              ⬇ Download PDF
+            </button>
+          )}
+        </div>
         <div className="card-pad">
           {!res ? <div className="muted">Fill in the scenario and calculate to see the full MTD breakdown.</div> : (
             <div className="result">

@@ -1,3 +1,18 @@
+# Changelog
+
+## Enhancement — 16 Jul 2026: PDF download of the estimated result
+
+The PCB Calculator's **Estimated result** can now be downloaded as a formatted
+A4 PDF (header with YA / month / category / employee, headline net PCB, and the
+full remuneration → reliefs → chargeable income → MTD breakdown, plus the
+statutory block in the preview). Implemented with jsPDF:
+
+- **React client** — new `client/src/lib/pcbPdf.js` + a "⬇ Download PDF"
+  button on the Calculator result panel; `jspdf` added to
+  `client/package.json` (run `npm install` in `client/` after updating).
+- **Standalone preview** — same generator inlined; jsPDF loaded from the
+  cdnjs CDN alongside React/Babel/XLSX.
+
 # Bug-fix changelog — 15 Jul 2026
 
 All fixes are applied consistently to the server engine, the mirrored client

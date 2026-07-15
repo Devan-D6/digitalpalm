@@ -111,7 +111,9 @@ configuration is needed. To point at a different API, set `VITE_API_URL` (see
   levy rebates. Returns the full relief, chargeable-income, rebate, normal-MTD,
   additional-MTD and net-salary breakdown. Additional remuneration uses the
   standard difference method (tax on chargeable income with vs without the
-  additional payment).
+  additional payment). The estimated result can be **downloaded as a PDF**
+  (formatted A4 working sheet) from the result panel — in both the React
+  client (jsPDF dependency) and the standalone HTML preview (jsPDF via CDN).
 - **EA Form (C.P.8A)** — per-employee annual statement of remuneration for the
   year of assessment, bilingual (Bahasa Melayu / English) and printable. Gross,
   EPF, SOCSO, EIS and PCB are aggregated from the generated payroll records.
