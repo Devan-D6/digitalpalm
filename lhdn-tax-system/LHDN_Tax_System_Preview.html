@@ -1,0 +1,1884 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LHDN Tax System — PCB / MTD Estimator (Preview)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --ink: #0F2740; --ink-2: #1C3A5E; --gold: #C49A45; --gold-soft: #EFE2BD;
+  --paper: #F5F6F8; --surface: #FFFFFF; --line: #E4E8ED; --line-strong: #CBD3DC;
+  --text: #16242F; --muted: #67798B; --teal: #0E7C7B; --epf: #2E6CB5;
+  --pcb: #C4622D; --danger: #B23B3B; --ok: #2E7D52; --radius: 12px;
+  --shadow: 0 1px 2px rgba(15,39,64,.06), 0 8px 24px rgba(15,39,64,.05);
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body { margin: 0; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--paper); color: var(--text); font-size: 14px; -webkit-font-smoothing: antialiased; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+.app { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
+.sidebar { background: var(--ink); color: #DCE6F2; padding: 22px 16px; display: flex; flex-direction: column; gap: 4px; border-right: 3px solid var(--gold); }
+.brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px 18px; }
+.brand-mark { width: 38px; height: 38px; border-radius: 9px; flex: none; background: linear-gradient(135deg, var(--gold) 0%, #9C7A2E 100%); display: grid; place-items: center; color: var(--ink); font-weight: 800; font-size: 17px; }
+.brand-text strong { display: block; color: #fff; font-size: 14px; letter-spacing: .2px; }
+.brand-text span { font-size: 11px; color: #8FA6BE; }
+.nav-item { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 9px; cursor: pointer; color: #B7C7D9; font-weight: 500; font-size: 13.5px; border: 1px solid transparent; transition: .15s; }
+.nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+.nav-item.active { background: var(--ink-2); color: #fff; border-color: rgba(196,154,69,.4); }
+.nav-item .ic { width: 18px; text-align: center; opacity: .9; }
+.sidebar-foot { margin-top: auto; font-size: 11px; color: #6E839A; padding: 14px 10px 0; line-height: 1.5; }
+
+.main { padding: 0; overflow: auto; }
+.topbar { position: sticky; top: 0; z-index: 5; background: rgba(245,246,248,.85); backdrop-filter: blur(8px); padding: 18px 30px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+.topbar h1 { margin: 0; font-size: 19px; font-weight: 700; color: var(--ink); }
+.topbar p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.ya-pill { font-size: 12px; font-weight: 600; color: var(--ink); background: var(--gold-soft); border: 1px solid var(--gold); padding: 6px 12px; border-radius: 99px; }
+.content { padding: 26px 30px 60px; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.card-pad { padding: 20px 22px; }
+.card-h { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid var(--line); }
+.card-h h2 { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); letter-spacing: .2px; }
+.card-h .sub { font-size: 12px; color: var(--muted); }
+
+.grid { display: grid; gap: 18px; }
+.stat-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+
+.stat { padding: 18px 20px; position: relative; overflow: hidden; }
+.stat .label { font-size: 12px; color: var(--muted); font-weight: 500; }
+.stat .value { font-size: 26px; font-weight: 800; color: var(--ink); margin-top: 8px; letter-spacing: -.5px; }
+.stat .unit { font-size: 14px; font-weight: 600; color: var(--muted); margin-right: 3px; }
+.stat .foot { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+.stat .accent { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 10px 12px; text-align: left; white-space: nowrap; }
+thead th { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); font-weight: 600; border-bottom: 2px solid var(--line-strong); background: #FAFBFC; }
+tbody tr { border-bottom: 1px solid var(--line); }
+tbody tr:hover { background: #FBFCFE; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.pos { color: var(--teal); font-weight: 600; }
+td.neg { color: var(--danger); font-weight: 600; }
+
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 99px; }
+.badge.req { background: #FCEEE6; color: var(--pcb); }
+.badge.no { background: #EAF3EE; color: var(--ok); }
+.badge.res { background: #EAF0F9; color: var(--epf); }
+.badge.nonres { background: #F3EDE2; color: #8A6D2A; }
+.band-chip { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; font-weight: 700; font-size: 12px; background: var(--ink); color: #fff; }
+
+.btn { font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; border-radius: 9px; padding: 9px 16px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); transition: .15s; }
+.btn:hover { border-color: var(--ink); }
+.btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+.btn.primary:hover { background: var(--ink-2); }
+.btn.gold { background: var(--gold); color: var(--ink); border-color: #A8842F; }
+.btn.gold:hover { filter: brightness(.97); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover { color: var(--danger); }
+.btn.sm { padding: 6px 11px; font-size: 12px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+label.field { display: block; margin-bottom: 14px; }
+label.field > span { display: block; font-size: 12px; font-weight: 600; color: var(--ink); margin-bottom: 5px; }
+input, select { width: 100%; font: inherit; font-size: 13px; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; color: var(--text); }
+input:focus, select:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 0 18px; }
+
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.spacer { flex: 1; }
+.muted { color: var(--muted); }
+.note { font-size: 12px; color: #7A5E1F; background: #FBF4E2; border: 1px solid var(--gold-soft); border-radius: 9px; padding: 11px 14px; line-height: 1.5; }
+.error { color: var(--danger); font-size: 13px; }
+.empty { text-align: center; padding: 48px 20px; color: var(--muted); }
+
+.modal-overlay { position: fixed; inset: 0; background: rgba(15,39,64,.45); display: grid; place-items: center; z-index: 50; padding: 20px; }
+.modal { background: #fff; border-radius: 14px; width: 100%; max-width: 640px; max-height: 90vh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.modal-h { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; }
+.modal-h h3 { margin: 0; font-size: 16px; color: var(--ink); }
+
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+@media (max-width: 1040px) { .two-col { grid-template-columns: 1fr; } }
+.pcb-num { color: var(--pcb); font-weight: 600; }
+.result { display: flex; flex-direction: column; gap: 16px; }
+.result-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: var(--ink); color: #fff; border-radius: 12px; }
+.result-head .muted { color: rgba(255,255,255,.7); }
+.big-num { font-size: 28px; font-weight: 700; letter-spacing: -.5px; color: var(--gold-soft); }
+.result-label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 2px 0 -6px; }
+.result-block { border: 1px solid var(--line); border-radius: 11px; overflow: hidden; }
+.result-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; font-size: 13.5px; border-bottom: 1px solid var(--line); }
+.result-row:last-child { border-bottom: none; }
+.result-row span:first-child { color: #3F5163; }
+.result-row.strong { background: var(--paper); font-weight: 600; }
+.result-row.strong span:first-child { color: var(--ink); }
+
+.chart-svg { width: 100%; height: auto; display: block; }
+.chart-svg text { font-family: 'Plus Jakarta Sans', sans-serif; }
+.preview-ribbon { background: var(--gold-soft); border-bottom: 1px solid var(--gold); color: #6B5414; font-size: 12px; padding: 7px 30px; text-align: center; }
+
+@media (max-width: 860px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 3px solid var(--gold); }
+  .sidebar-foot { display: none; }
+}
+.report-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 18px; }
+.report-title { font-size: 18px; font-weight: 800; color: var(--ink); }
+.report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; margin-bottom: 16px; }
+@media (max-width: 1040px) { .report-grid { grid-template-columns: 1fr; } }
+tfoot td { padding: 10px 12px; border-top: 2px solid var(--line-strong); background: #FAFBFC; font-weight: 700; color: var(--ink); }
+@media print {
+  .sidebar, .topbar, .preview-ribbon, .no-print { display: none !important; }
+  .app { display: block; }
+  .main { overflow: visible; }
+  .content { padding: 0; }
+  .card { box-shadow: none; border-color: #ccc; page-break-inside: avoid; }
+  body { background: #fff; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.4/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+/* ============================================================================
+   LHDN PCB / MTD calculation engine — identical logic to the Node backend.
+   ========================================================================== */
+const DEFAULT_TAX_BANDS = [
+  { code: 'A', lower: 0,       upper: 5000,      base: 0,      rate: 0.00 },
+  { code: 'B', lower: 5000,    upper: 20000,     base: 0,      rate: 0.01 },
+  { code: 'C', lower: 20000,   upper: 35000,     base: 150,    rate: 0.03 },
+  { code: 'D', lower: 35000,   upper: 50000,     base: 600,    rate: 0.06 },
+  { code: 'E', lower: 50000,   upper: 70000,     base: 1500,   rate: 0.11 },
+  { code: 'F', lower: 70000,   upper: 100000,    base: 3700,   rate: 0.19 },
+  { code: 'G', lower: 100000,  upper: 400000,    base: 9400,   rate: 0.25 },
+  { code: 'H', lower: 400000,  upper: 600000,    base: 84400,  rate: 0.26 },
+  { code: 'I', lower: 600000,  upper: 2000000,   base: 136400, rate: 0.28 },
+  { code: 'J', lower: 2000000, upper: 999999999, base: 528400, rate: 0.30 },
+];
+const DEFAULT_SETTINGS = {
+  yearOfAssessment: 2026, epfEmployeeRate: 0.11, epfReliefCap: 4000,
+  selfRelief: 9000, spouseRelief: 4000, disabledIndividualRelief: 7000,
+  disabledSpouseRelief: 6000, childReliefPerChild: 2000,
+  childTertiaryRelief: 8000, childDisabledRelief: 8000, childDisabledStudyRelief: 16000,
+  nonResidentRate: 0.30, specialSchemeRate: 0.15, taxRebateThreshold: 35000, taxRebateAmount: 400, minPcb: 10,
+};
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const num = (v) => (Number.isFinite(+v) ? +v : 0);
+const round2 = (v) => Math.round((num(v) + Number.EPSILON) * 100) / 100;
+// Spec E.1 — calculations truncate to 2 decimals (omit subsequent figures).
+const trunc2 = (v) => {
+  const x = num(v);
+  const sen = x >= 0 ? Math.floor(x * 100 + 1e-6) : -Math.floor(-x * 100 + 1e-6);
+  return sen / 100;
+};
+// Spec E.2 — MTD is rounded UP to the next 5 sen (287.02 → 287.05; 152.06 → 152.10).
+const roundTo5Sen = (v) => {
+  const x = Math.max(0, num(v));
+  const sen = Math.floor(x * 100 + 1e-6);
+  return (Math.ceil(sen / 5) * 5) / 100;
+};
+
+function progressiveAnnualTax(taxableIncome, bands) {
+  const T = Math.max(0, num(taxableIncome));
+  for (let i = 0; i < bands.length; i++) {
+    const b = bands[i];
+    const isTop = i === bands.length - 1;
+    if (T >= b.lower && (T < b.upper || isTop)) return { tax: b.base + (T - b.lower) * b.rate, band: b.code };
+  }
+  return { tax: 0, band: 'A' };
+}
+const lookupBand = (income, bands) => progressiveAnnualTax(income, bands).band;
+
+function computeReliefs(emp, s) {
+  const married = (emp.maritalStatus || '').toLowerCase() === 'married';
+  const spouseWorking = emp.spouseWorking === true || emp.spouseWorking === 'Yes';
+  const annualEpf = num(emp.grossPay) * num(emp.epfRate) * 12;
+  return {
+    self: s.selfRelief,
+    spouse: married && !spouseWorking ? s.spouseRelief : 0,
+    disabledIndividual: (emp.disabledIndividual === true || emp.disabledIndividual === 'Yes') ? s.disabledIndividualRelief : 0,
+    disabledSpouse: (emp.disabledSpouse === true || emp.disabledSpouse === 'Yes') ? s.disabledSpouseRelief : 0,
+    child: s.childReliefPerChild * num(emp.children),
+    epf: Math.min(annualEpf, s.epfReliefCap),
+  };
+}
+
+function calculatePcb(input, settings, bands) {
+  const s = { ...DEFAULT_SETTINGS, ...settings };
+  const resident = (input.residentStatus || 'Resident').toLowerCase() !== 'non-resident';
+  const monthNo = Math.min(12, Math.max(1, Math.round(num(input.monthNo) || 1)));
+  const remainingMonths = 13 - monthNo;
+  const grossBasic = num(input.grossBasicSalary);
+  const fixedAllowance = num(input.fixedAllowance);
+  const additional = num(input.additionalRemuneration);
+  const regularMonthly = grossBasic + fixedAllowance;
+  const grossPay = regularMonthly + additional;
+  const epfRate = num(input.epfRate);
+  const annualGross = regularMonthly * 12 + additional; // one-off additional counted once
+  const employeeEpf = round2(grossPay * epfRate);
+  const epfReliefUsed = Math.min(round2(regularMonthly * epfRate) * 12 + round2(additional * epfRate), s.epfReliefCap);
+  const reliefs = computeReliefs({ ...input, grossPay: regularMonthly, epfRate }, s);
+  reliefs.epf = epfReliefUsed;
+  const totalReliefs = reliefs.self + reliefs.spouse + reliefs.disabledIndividual + reliefs.disabledSpouse + reliefs.child + reliefs.epf;
+  const taxableIncome = Math.max(0, annualGross - totalReliefs);
+
+  let annualTaxBeforeRebate, taxBand;
+  if (resident) {
+    const r = progressiveAnnualTax(taxableIncome, bands);
+    annualTaxBeforeRebate = r.tax; taxBand = r.band;
+  } else {
+    annualTaxBeforeRebate = annualGross * s.nonResidentRate;
+    taxBand = lookupBand(taxableIncome, bands);
+  }
+  let taxRebate = 0;
+  if (resident && taxableIncome <= s.taxRebateThreshold) {
+    taxRebate = s.taxRebateAmount + (reliefs.spouse > 0 ? s.taxRebateAmount : 0);
+  }
+  const annualTaxAfterRebate = Math.max(0, annualTaxBeforeRebate - taxRebate);
+  const previousPcbPaid = num(input.previousPcbPaidYtd);
+  const zakat = num(input.zakatCurrentMonth);
+  let mtdMonth = Math.max(0, trunc2((annualTaxAfterRebate - previousPcbPaid) / remainingMonths));
+  if (mtdMonth < s.minPcb) mtdMonth = 0;
+  const estimatedPcbCurrentMonth = roundTo5Sen(Math.max(0, mtdMonth - zakat));
+  const otherDeduction = num(input.otherDeduction);
+  const netSalary = round2(grossPay - employeeEpf - otherDeduction - zakat - estimatedPcbCurrentMonth);
+
+  return {
+    monthNo, grossBasicSalary: grossBasic, fixedAllowance, additionalRemuneration: additional, grossPay,
+    epfRate, employeeEpf, otherDeduction, zakatCurrentMonth: zakat, previousPcbPaidYtd: previousPcbPaid,
+    selfRelief: reliefs.self, spouseRelief: reliefs.spouse, disabledIndividualRelief: reliefs.disabledIndividual,
+    disabledSpouseRelief: reliefs.disabledSpouse, childRelief: reliefs.child, epfReliefUsed,
+    estimatedAnnualTaxableIncome: taxableIncome, taxBand, annualTaxBeforeRebate, taxRebate, annualTaxAfterRebate,
+    remainingMonths, estimatedPcbCurrentMonth, netSalary,
+    status: estimatedPcbCurrentMonth > 0 ? 'PCB Required' : 'No PCB',
+  };
+}
+
+function generateSchedule(monthly, settings, bands) {
+  const rows = []; let prevPcb = 0;
+  for (let m = 1; m <= 12; m++) {
+    const row = calculatePcb({ ...monthly, monthNo: m, previousPcbPaidYtd: prevPcb }, settings, bands);
+    row.month = MONTHS[m - 1];
+    rows.push(row); prevPcb += row.estimatedPcbCurrentMonth;
+  }
+  return rows;
+}
+
+/* ============================================================================
+   Comprehensive e-PCB engine + form definitions (mirrors the Node backend).
+   ========================================================================== */
+const CHILD_CATEGORIES = [
+  { id: 'under18',       label: 'Under 18 years old',                              relief: (s) => s.childReliefPerChild },
+  { id: 'study',         label: '18+ still studying (pre-tertiary, in Malaysia)',  relief: (s) => s.childReliefPerChild },
+  { id: 'tertiary',      label: '18+ in tertiary (diploma+ MY / degree+ abroad)',  relief: (s) => s.childTertiaryRelief },
+  { id: 'disabled',      label: 'Disabled child',                                  relief: (s) => s.childDisabledRelief },
+  { id: 'disabledStudy', label: 'Disabled child in tertiary education',            relief: (s) => s.childDisabledStudyRelief },
+];
+const CHILD_RELIEF_DISPLAY = { under18:2000, study:2000, tertiary:8000, disabled:6000, disabledStudy:14000 };
+function computeChildRelief(detail, simpleCount, s) {
+  if (!detail) return s.childReliefPerChild * num(simpleCount);
+  let total = 0;
+  for (const c of CHILD_CATEGORIES) { const d = detail[c.id] || {}; const amt = c.relief(s); total += num(d.r100) * amt + num(d.r50) * (amt / 2); }
+  return total;
+}
+const TP1_GROUPS = [
+  { id:'parents', label:'1. Medical / dental / care for parents / grandparents', cap:8000, items:[
+    { id:'parents_medical', label:'Medical treatment, special needs & carer' },
+    { id:'parents_dental',  label:'Dental treatment' },
+    { id:'parents_checkup', label:'Full medical checkup incl. all NPRA-approved vaccines', cap:1000 } ] },
+  { id:'support_equip', label:'2. Basic supporting equipment (disabilities)', cap:6000, single:true },
+  { id:'study', label:'3. Study fees (self)', cap:7000, items:[
+    { id:'study_other',  label:'Levels other than Master/PhD (specified fields)' },
+    { id:'study_master', label:"Master's or Doctorate (any field)" },
+    { id:'study_skills', label:'Upskilling / self-improvement courses', cap:2000 } ] },
+  { id:'medical', label:'4. Medical expenses (self / spouse / child)', cap:10000, items:[
+    { id:'med_serious',   label:'Serious illness' },
+    { id:'med_fertility', label:'Fertility treatment' },
+    { id:'med_vaccine',   label:'Vaccination (all NPRA-approved vaccines)', cap:1000 },
+    { id:'med_dental',    label:'Dental checkup & treatment', cap:1000 },
+    { id:'med_checkup',   label:'Full checkup / COVID-19 / mental health', cap:1000 },
+    { id:'med_learning',  label:'Learning-disability diagnosis & intervention (≤18)', cap:10000 } ] },
+  { id:'tourism',          label:'5. Tourist attractions & cultural programmes (admission fees)', cap:1000, single:true },
+  { id:'lifestyle',        label:'6. Lifestyle (books / PC / internet / courses)', cap:2500, single:true },
+  { id:'lifestyle_sports', label:'7. Lifestyle — sports equipment / facilities / gym', cap:1000, single:true },
+  { id:'breastfeeding',    label:'8. Breastfeeding equipment (child ≤2)', cap:1000, single:true },
+  { id:'childcare',        label:'9. Childcare / kindergarten (≤6) / daycare & transit (≤12)', cap:3000, single:true },
+  { id:'sspn',             label:'10. Net savings in SSPN', cap:8000, single:true },
+  { id:'alimony',          label:'11. Alimony payments to ex-wife', cap:4000, single:true },
+  { id:'epf_life', label:'12. Voluntary EPF / life insurance (self, spouse & children)', cap:7000, items:[
+    { id:'vol_epf',  label:'Voluntary EPF (incl. mandatory)', cap:4000 },
+    { id:'life_ins', label:'Life insurance / takaful', cap:3000 } ] },
+  { id:'prs',         label:'13. PRS & deferred annuity', cap:3000, single:true },
+  { id:'edu_med_ins', label:'14. Education & medical insurance', cap:4000, single:true },
+  { id:'perkeso',     label:'15. PERKESO (SOCSO / EIS)', cap:350, single:true },
+  { id:'ev_green',    label:'16. EV charging / composter / waste grinder / home CCTV', cap:2500, single:true },
+  { id:'home_loan', label:'17. Interest on first home loan', cap:7000, items:[
+    { id:'home_500', label:'House price ≤ RM500,000', cap:7000 },
+    { id:'home_750', label:'House price RM500k–750k', cap:5000 } ] },
+];
+const ADDITIONAL_ITEMS = [
+  { id:'addBonus', label:'Bonus' }, { id:'addArrears', label:'Arrears' },
+  { id:'addCommissions', label:'Commissions (not paid monthly)' }, { id:'addGratuity', label:'Gratuity' },
+  { id:'addCompensation', label:'Compensation' }, { id:'addDirectorFee', label:"Director's fee (not paid monthly)" },
+  { id:'addTaxBorne', label:'Income tax paid by employer' }, { id:'addOthers', label:'Others' },
+];
+function computeTp1Total(values = {}) {
+  let total = 0;
+  for (const g of TP1_GROUPS) {
+    if (g.single) { total += Math.min(num(values[g.id]), g.cap); continue; }
+    let sum = 0;
+    for (const it of g.items) sum += it.cap != null ? Math.min(num(values[it.id]), it.cap) : num(values[it.id]);
+    total += Math.min(sum, g.cap);
+  }
+  return round2(total);
+}
+function childReliefDisplay(detail = {}) {
+  let t = 0;
+  for (const c of CHILD_CATEGORIES) { const d = detail[c.id] || {}; const amt = CHILD_RELIEF_DISPLAY[c.id]; t += num(d.r100) * amt + num(d.r50) * (amt / 2); }
+  return t;
+}
+function calculateMtdFull(input = {}, settings, bands = DEFAULT_TAX_BANDS) {
+  const s = { ...DEFAULT_SETTINGS, ...settings };
+  bands = bands || DEFAULT_TAX_BANDS;
+  // Category (2026 spec): Resident -> Table 1 + rebate; Non-Resident -> 30% of
+  // remuneration (no reliefs); REP / Knowledge Worker -> 15% of P with full
+  // reliefs + rebate T when P <= 35,000; C-Suite -> 15% of P, NO rebate.
+  const catRaw = (input.employeeCategory || input.residentStatus || 'Resident').toLowerCase();
+  let mode = 'resident', categoryLabel = 'Resident', rebateEligible = true;
+  if (catRaw.includes('non-resident') || catRaw === 'nonresident') { mode='nonresident'; categoryLabel='Non-Resident'; rebateEligible=false; }
+  else if (catRaw.includes('rep') || catRaw.includes('returning')) { mode='special15'; categoryLabel='Returning Expert Programme (REP)'; rebateEligible=true; }
+  else if (catRaw.includes('knowledge') || catRaw.includes('irda')) { mode='special15'; categoryLabel='Knowledge Worker (IRDA)'; rebateEligible=true; }
+  else if (catRaw.includes('suite')) { mode='special15'; categoryLabel='Position C-Suites'; rebateEligible=false; }
+  const monthNo = Math.min(12, Math.max(1, Math.round(num(input.monthNo) || 1)));
+  const n = 12 - monthNo; const np1 = n + 1;
+  const currentRemun = num(input.currentRemuneration);
+  const bik = num(input.currentBik), vola = num(input.currentVola);
+  const Y1 = currentRemun + bik + vola;
+  const epfRate = num(input.epfRate);
+  const K1 = (input.currentEpf !== undefined && input.currentEpf !== null && input.currentEpf !== '') ? num(input.currentEpf) : round2(currentRemun * epfRate);
+  const accumRemun = num(input.accumulatedRemuneration), accumEpf = num(input.accumulatedEpf);
+  const X = num(input.accumulatedMtdPaid), Z = num(input.accumulatedZakat), accumDeduct = num(input.accumulatedDeductions);
+  const ADD = ['addBonus','addArrears','addCommissions','addGratuity','addCompensation','addDirectorFee','addTaxBorne','addOthers'];
+  const totalAdditional = ADD.reduce((a, k) => a + num(input[k]), 0);   // Yt
+  const Kt = num(input.addEpf);
+  const hasAdditional = totalAdditional > 0 || Kt > 0;
+  // EPF relief (K* chain, exact per spec E.1):
+  //  Step 1: K2  = min(trunc2((cap−K−K1)/n), K1);   relief = K + K1 + K2·n
+  //  Step 2: K2' = min(trunc2((cap−K−K1−Kt)/n), K1); relief = K + K1 + Kt + K2'·n
+  const cap = s.epfReliefCap;
+  const K2n = n > 0 ? Math.min(trunc2(Math.max(0, cap - accumEpf - K1) / n), K1) : 0;
+  const epfReliefNormal = Math.min(accumEpf + K1 + K2n * n, cap);
+  const K2a = n > 0 ? Math.min(trunc2(Math.max(0, cap - accumEpf - K1 - Kt) / n), K1) : 0;
+  const epfReliefWithAdd = Math.min(accumEpf + K1 + Kt + K2a * n, cap);
+  const ms = (input.maritalStatus || '').toLowerCase();
+  let mtdCategory, hasSpouse, childAllowed;
+  if (ms.includes('not working')) { mtdCategory=2; hasSpouse=true; childAllowed=true; }
+  else if (ms.includes('working')) { mtdCategory=3; hasSpouse=true; childAllowed=true; }
+  else if (ms.includes('widow') || ms.includes('divorc')) { mtdCategory=3; hasSpouse=false; childAllowed=true; }
+  else if (ms === 'married') { const sw = input.spouseWorking === true || input.spouseWorking === 'Yes'; mtdCategory = sw ? 3 : 2; hasSpouse=true; childAllowed=true; }
+  else { mtdCategory=1; hasSpouse=false; childAllowed=false; }
+  const D = s.selfRelief;
+  const S = mtdCategory === 2 ? s.spouseRelief : 0;
+  const DU = (input.disabledIndividual === true || input.disabledIndividual === 'Yes') ? s.disabledIndividualRelief : 0;
+  const SU = (hasSpouse && (input.disabledSpouse === true || input.disabledSpouse === 'Yes')) ? s.disabledSpouseRelief : 0;
+  const QC = childAllowed ? computeChildRelief(input.childrenDetail, input.children, s) : 0;
+  const LP1 = computeTp1Total(input.deductions || {});
+  const otherReliefs = D + S + DU + SU + QC + accumDeduct + LP1;
+  const totalDeductions = otherReliefs + epfReliefNormal;
+  const annualNormalGross = accumRemun + Y1 * np1;
+  const P_normal = Math.max(0, annualNormalGross - epfReliefNormal - otherReliefs);
+  const P_withAdd = Math.max(0, annualNormalGross + totalAdditional - epfReliefWithAdd - otherReliefs);
+  const netAdditional = Math.max(0, totalAdditional - Math.max(0, epfReliefWithAdd - epfReliefNormal - (K2a - K2n) * n));
+  const rebateFor = (P) => (rebateEligible && P <= s.taxRebateThreshold ? s.taxRebateAmount * (mtdCategory === 2 ? 2 : 1) : 0);
+  const taxOn = (P) => {
+    if (mode === 'special15') { const gross = P * s.specialSchemeRate; const reb = rebateFor(P); return { gross, rebate: reb, net: Math.max(0, gross - reb), band: '15%' }; }
+    const r = progressiveAnnualTax(P, bands);
+    const reb = rebateFor(P);
+    return { gross: r.tax, rebate: reb, net: Math.max(0, r.tax - reb), band: r.band };
+  };
+  const zakatCurrent = num(input.zakatCurrentMonth), departureLevy = num(input.departureLevy);
+  let normalMtd, additionalMtd, taxBand, annualTaxNormal, rebate, annualTaxNet;
+  if (mode === 'nonresident') {
+    taxBand = '—'; annualTaxNormal = (annualNormalGross + totalAdditional) * s.nonResidentRate; annualTaxNet = annualTaxNormal; rebate = 0;
+    normalMtd = trunc2(Y1 * s.nonResidentRate);
+    additionalMtd = trunc2(totalAdditional * s.nonResidentRate);
+  } else {
+    const tn = taxOn(P_normal);
+    taxBand = tn.band; annualTaxNormal = tn.gross; rebate = tn.rebate; annualTaxNet = tn.net;
+    const stepC = Math.max(0, trunc2((tn.net - (Z + X)) / np1));   // Step 1[C], truncated (E.1)
+    normalMtd = stepC;
+    additionalMtd = 0;
+    if (hasAdditional) {
+      const step1E = X + stepC * np1;                              // Step 1[E]
+      const ta = taxOn(P_withAdd);                                 // Step 3
+      additionalMtd = Math.max(0, trunc2(ta.net - (step1E + Z)));  // Step 4
+    }
+  }
+  // RM10 rule per component (E.3–E.5); zakat can drive the normal component
+  // negative to offset the additional; net after zakat is deducted even < 10.
+  const normalMtd0 = normalMtd < s.minPcb ? 0 : normalMtd;
+  const additionalMtd0 = additionalMtd < s.minPcb ? 0 : additionalMtd;
+  const payable = Math.max(0, (normalMtd0 - zakatCurrent - departureLevy) + additionalMtd0);
+  const netMtd = roundTo5Sen(payable);                             // E.1 + E.2
+  const employeeEpf = K1;
+  const netSalary = round2(currentRemun + totalAdditional - employeeEpf - Kt - zakatCurrent - netMtd);
+  return {
+    monthNo, residentStatus: categoryLabel, employeeCategory: categoryLabel, mtdCategory, remainingMonths: np1,
+    currentRemuneration: currentRemun, bik, vola, currentGross: Y1, employeeEpf, currentEpf: K1,
+    totalAdditional, additionalEpf: Kt, netAdditional,
+    selfRelief: D, spouseRelief: S, disabledIndividualRelief: DU, disabledSpouseRelief: SU,
+    childRelief: QC, epfReliefUsed: epfReliefNormal, tp1Deductions: LP1, accumulatedDeductions: accumDeduct, totalDeductions,
+    annualNormalGross, estimatedAnnualTaxableIncome: P_normal, chargeableWithAdditional: P_withAdd,
+    taxBand, annualTaxBeforeRebate: annualTaxNormal, taxRebate: rebate, annualTaxAfterRebate: annualTaxNet,
+    normalMtd: normalMtd0, additionalMtd: additionalMtd0,
+    zakatCurrentMonth: zakatCurrent, departureLevy, estimatedPcbCurrentMonth: netMtd, netSalary,
+    status: netMtd > 0 ? 'PCB Required' : 'No PCB',
+  };
+}
+
+/* ---- formatting ---- */
+const rm = (v) => (Number(v) || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const rm0 = (v) => (Number(v) || 0).toLocaleString('en-MY', { maximumFractionDigits: 0 });
+const pct = (v) => `${((Number(v) || 0) * 100).toFixed(0)}%`;
+const pct1 = (v) => `${Math.round(((Number(v) || 0) * 100) * 10) / 10}%`;
+
+/* ---- statutory contributions: EPF (KWSP), SOCSO (PERKESO), SKBBK "Lindung 24 Jam", EIS/SIP ---- */
+const round5 = (x) => { const s = (Number(x) || 0) * 20, fl = Math.floor(s), d = s - fl; let r; if (d > 0.5 + 1e-9) r = fl + 1; else if (d < 0.5 - 1e-9) r = fl; else r = (fl % 2 === 0) ? fl : fl + 1; return r / 20; };
+const round5up = (x) => Math.round((Number(x) || 0) * 20) / 20;
+const ceilRinggit = (x) => Math.ceil((Number(x) || 0) - 1e-9);
+const WAGE_CEILING = 6000;
+const SKBBK_PHASE_RATES = { 1: 0.0075, 2: 0.01, 3: 0.0125 };
+// SKBBK (SOCSO Lindung 24 Jam) begins with the JUNE 2026 salary — not shown on
+// Jan–May 2026 payslips. Change SKBBK_EFFECTIVE to move the start date.
+const SKBBK_EFFECTIVE = { year: 2026, month: 6 };
+function skbbkInForce(monthNo, year) {
+  if (year == null) return true;                       // caller didn't scope by year
+  if (Number(year) < SKBBK_EFFECTIVE.year) return false;
+  if (Number(year) > SKBBK_EFFECTIVE.year) return true;
+  if (monthNo == null) return true;
+  return Number(monthNo) >= SKBBK_EFFECTIVE.month;      // same year: month must reach start
+}
+// Count how many months of a given year the scheme is in force (7 for 2026).
+function skbbkMonthsInYear(year, totalMonths = 12) {
+  let c = 0;
+  for (let m = 1; m <= totalMonths; m++) if (skbbkInForce(m, year)) c++;
+  return c;
+}
+function contributionBands() {
+  const edges = [0, 30, 50, 70, 100, 140, 200, 300, 400, 500, 600, 700, 800, 900, 1000];
+  for (let w = 1100; w <= WAGE_CEILING; w += 100) edges.push(w);
+  const b = [];
+  for (let i = 0; i < edges.length - 1; i++) b.push({ lower: edges[i], upper: edges[i + 1], mid: (edges[i] + edges[i + 1]) / 2, top: i === edges.length - 2 });
+  return b;
+}
+function bandMid(wage) { const w = Math.min(Number(wage) || 0, WAGE_CEILING), bs = contributionBands(); for (const b of bs) if (w > b.lower && w <= b.upper) return b.mid; return bs[bs.length - 1].mid; }
+function socsoContribution(wage, category = 1) {
+  if ((Number(wage) || 0) <= 0) return { employee: 0, employer: 0, total: 0, employmentInjury: 0, invalidityEmployer: 0, category: Number(category) === 2 ? 2 : 1 };
+  const ref = bandMid(wage);
+  if (Number(category) === 2) { const er = round5(0.0125 * ref); return { employee: 0, employer: er, total: er, category: 2 }; }
+  const ei = round5(0.0125 * ref), inv = round5(0.005 * ref), er = round5(ei + inv);
+  return { employee: inv, employer: er, total: round5(er + inv), employmentInjury: ei, invalidityEmployer: inv, category: 1 };
+}
+function eisContribution(wage) { if ((Number(wage) || 0) <= 0) return { employee: 0, employer: 0, total: 0 }; const e = round5(0.002 * bandMid(wage)); return { employee: e, employer: e, total: round5(e * 2) }; }
+function skbbkContribution(wage, phase = 1, when = {}) { const rate = SKBBK_PHASE_RATES[phase] || SKBBK_PHASE_RATES[1]; const inForce = skbbkInForce(when.monthNo, when.year); const e = (inForce && (Number(wage) || 0) > 0) ? round5up(rate * bandMid(wage)) : 0; return { employee: e, employer: 0, total: e, phase: Number(phase), rate, inForce }; }
+const EPF_CATEGORIES = {
+  below60: { label: 'Below 60 — Malaysian / PR', employee: 0.11, employerLow: 0.13, employerHigh: 0.12 },
+  age60_citizen: { label: '60 & above — Malaysian citizen', employee: 0, employerLow: 0.04, employerHigh: 0.04 },
+  age60_pr: { label: '60 & above — PR', employee: 0.055, employerLow: 0.065, employerHigh: 0.06 },
+  foreign: { label: 'Foreign worker (from Oct 2025)', employee: 0.02, employerLow: 0.02, employerHigh: 0.02 },
+};
+function epfWageBase(wage) { const w = Number(wage) || 0; if (w > 20000) return w; if (w > 5000) return Math.ceil(w / 100) * 100; return Math.ceil(w / 20) * 20; }
+function epfContribution(wage, category = 'below60') {
+  const c = EPF_CATEGORIES[category] || EPF_CATEGORIES.below60, w = Number(wage) || 0;
+  const base = category === 'foreign' ? w : epfWageBase(w), erRate = w <= 5000 ? c.employerLow : c.employerHigh;
+  return { employee: ceilRinggit(c.employee * base), employer: ceilRinggit(erRate * base), employerRate: erRate, employeeRate: c.employee };
+}
+function statutoryDeductions(wage, opts = {}) {
+  const { socsoCategory = 1, epfCategory = 'below60', skbbkPhase = 1, includeSkbbk = true, eisEligible = true, monthNo, year } = opts;
+  const epf = epfContribution(wage, epfCategory), socso = socsoContribution(wage, socsoCategory);
+  const eis = (eisEligible && socsoCategory !== 2) ? eisContribution(wage) : { employee: 0, employer: 0, total: 0 };
+  const skbbk = includeSkbbk ? skbbkContribution(wage, skbbkPhase, { monthNo, year }) : { employee: 0, employer: 0, total: 0, inForce: false };
+  return { epf, socso, eis, skbbk, employeeTotal: round5(epf.employee + socso.employee + eis.employee + skbbk.employee), employerTotal: round5(epf.employer + socso.employer + eis.employer + skbbk.employer) };
+}
+function rangeLabel(b) { const lo = b.lower === 0 ? 0.01 : b.lower + 0.01, f = (v) => v.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return b.top ? `RM${f(lo)} and above` : `RM${f(lo)} – RM${f(b.upper)}`; }
+function socsoTable() { return contributionBands().map((b) => { const c1 = socsoContribution(b.upper, 1), c2 = socsoContribution(b.upper, 2); return { range: rangeLabel(b), cat1Employer: c1.employer, cat1Employee: c1.employee, cat1Total: c1.total, cat2Employer: c2.employer }; }); }
+function eisTable() { return contributionBands().map((b) => { const e = eisContribution(b.upper); return { range: rangeLabel(b), employer: e.employer, employee: e.employee, total: e.total }; }); }
+function skbbkTable() { return contributionBands().map((b) => ({ range: rangeLabel(b), phase1: skbbkContribution(b.upper, 1).employee, phase2: skbbkContribution(b.upper, 2).employee, phase3: skbbkContribution(b.upper, 3).employee })); }
+function epfTableRows(step = 500, maxWage = 10000) { const rows = []; for (let w = step; w <= maxWage; w += step) { const below = epfContribution(w, 'below60'), cit = epfContribution(w, 'age60_citizen'), fg = epfContribution(w, 'foreign'); rows.push({ wage: w, belowEmployee: below.employee, belowEmployer: below.employer, age60Employer: cit.employer, foreignEach: fg.employee }); } return rows; }
+
+/* ---- sample data (mirrors the source workbook) ---- */
+const SAMPLE_EMPLOYEES = [
+  { employeeId: 'E001', name: 'Sample Employee A', icPassport: '900101-10-1234', taxNo: 'IG1234567890', residentStatus: 'Resident', maritalStatus: 'Single', spouseWorking: true, children: 0, disabledIndividual: false, disabledSpouse: false, epfRate: 0.11, fixedAllowance: 300, otherMonthlyDeduction: 0, basicSalary: 4000, active: true, remarks: 'Edit/remove sample' },
+  { employeeId: 'E002', name: 'Sample Employee B', icPassport: '850505-08-4321', taxNo: 'IG0987654321', residentStatus: 'Resident', maritalStatus: 'Married', spouseWorking: false, children: 2, disabledIndividual: false, disabledSpouse: false, epfRate: 0.11, fixedAllowance: 500, otherMonthlyDeduction: 100, basicSalary: 6500, active: true, remarks: 'Edit/remove sample' },
+  { employeeId: 'E003', name: 'Sample Expat C', icPassport: 'P12345678', taxNo: 'OG1122334455', residentStatus: 'Non-Resident', maritalStatus: 'Single', spouseWorking: true, children: 0, disabledIndividual: false, disabledSpouse: false, epfRate: 0, fixedAllowance: 0, otherMonthlyDeduction: 0, basicSalary: 10000, active: true, remarks: 'Non-resident sample' },
+];
+
+function monthlyFromEmployee(emp) {
+  return {
+    residentStatus: emp.residentStatus, maritalStatus: emp.maritalStatus, spouseWorking: emp.spouseWorking,
+    children: emp.children, disabledIndividual: emp.disabledIndividual, disabledSpouse: emp.disabledSpouse,
+    grossBasicSalary: emp.basicSalary, fixedAllowance: emp.fixedAllowance, epfRate: emp.epfRate,
+    otherDeduction: emp.otherMonthlyDeduction, additionalRemuneration: 0, zakatCurrentMonth: 0,
+  };
+}
+function buildPayroll(employees, settings, bands) {
+  const year = settings.yearOfAssessment;
+  const out = [];
+  employees.filter((e) => e.active).forEach((emp) => {
+    generateSchedule(monthlyFromEmployee(emp), settings, bands).forEach((row, i) => {
+      out.push({ ...row, _id: `${emp.employeeId}-${i + 1}`, employeeId: emp.employeeId, employeeName: emp.name, year });
+    });
+  });
+  return out;
+}
+
+/* annual employer/employee figures for one employee — drives EA Form & CP8D */
+function annualFigures(emp, settings, bands) {
+  const monthlyGross = num(emp.basicSalary) + num(emp.fixedAllowance);
+  const sched = generateSchedule(monthlyFromEmployee(emp), settings, bands);
+  const pcb = sched.reduce((a, r) => a + num(r.estimatedPcbCurrentMonth), 0);
+  const epfCat = emp.residentStatus === 'Non-Resident' ? 'foreign' : 'below60';
+  const epf = num(emp.epfRate) > 0 ? epfContribution(monthlyGross, epfCat) : { employee: 0, employer: 0 };
+  const socso = socsoContribution(monthlyGross, 1);
+  const eis = eisContribution(monthlyGross);
+  const skbbk = skbbkContribution(monthlyGross, 1, { monthNo: SKBBK_EFFECTIVE.month, year: SKBBK_EFFECTIVE.year });
+  const skbbkMonths = skbbkMonthsInYear(SKBBK_EFFECTIVE.year); // 7 for 2026 (Jun–Dec)
+  return {
+    monthlyGross, annualGross: round2(monthlyGross * 12),
+    epf: round2(epf.employee * 12), epfEmployer: round2(epf.employer * 12),
+    socso: round2(socso.employee * 12), socsoEmployer: round2(socso.employer * 12),
+    eis: round2(eis.employee * 12), eisEmployer: round2(eis.employer * 12),
+    skbbk: round2(skbbk.employee * skbbkMonths), pcb: round2(pcb),
+  };
+}
+function computeDashboard(records, employees) {
+  const totals = { totalGrossPay: 0, totalEmployeeEpf: 0, totalPcb: 0, totalNetSalary: 0, rowsRequiringPcb: 0, recordCount: records.length };
+  const monthMap = {}, bandMap = {};
+  records.forEach((r) => {
+    totals.totalGrossPay += r.grossPay; totals.totalEmployeeEpf += r.employeeEpf;
+    totals.totalPcb += r.estimatedPcbCurrentMonth; totals.totalNetSalary += r.netSalary;
+    if (r.estimatedPcbCurrentMonth > 0) totals.rowsRequiringPcb++;
+    const mk = r.monthNo;
+    if (!monthMap[mk]) monthMap[mk] = { monthNo: mk, month: r.month, grossPay: 0, pcb: 0, epf: 0, netSalary: 0 };
+    monthMap[mk].grossPay += r.grossPay; monthMap[mk].pcb += r.estimatedPcbCurrentMonth;
+    monthMap[mk].epf += r.employeeEpf; monthMap[mk].netSalary += r.netSalary;
+    if (!bandMap[r.taxBand]) bandMap[r.taxBand] = { band: r.taxBand, count: 0, pcb: 0 };
+    bandMap[r.taxBand].count++; bandMap[r.taxBand].pcb += r.estimatedPcbCurrentMonth;
+  });
+  return {
+    ...totals,
+    activeEmployees: employees.filter((e) => e.active).length,
+    totalEmployees: employees.length,
+    monthly: Object.values(monthMap).sort((a, b) => a.monthNo - b.monthNo),
+    byBand: Object.values(bandMap).sort((a, b) => a.band.localeCompare(b.band)),
+  };
+}
+
+/* ============================================================================
+   Hand-rolled SVG stacked bar chart (net + EPF + PCB by month).
+   ========================================================================== */
+function niceCeil(v) {
+  if (v <= 0) return 1;
+  const pow = Math.pow(10, Math.floor(Math.log10(v)));
+  const n = v / pow;
+  const m = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
+  return m * pow;
+}
+function StackedBarChart({ monthly }) {
+  const W = 720, H = 300, padL = 56, padR = 14, padT = 14, padB = 30;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const maxVal = Math.max(1, ...monthly.map((m) => m.netSalary + m.epf + m.pcb));
+  const top = niceCeil(maxVal);
+  const n = monthly.length || 1;
+  const slot = innerW / n;
+  const bw = Math.min(34, slot * 0.62);
+  const yOf = (v) => padT + innerH - (v / top) * innerH;
+  const segs = [
+    { key: 'netSalary', color: '#0E7C7B' },
+    { key: 'epf', color: '#2E6CB5' },
+    { key: 'pcb', color: '#C4622D' },
+  ];
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * top);
+  return (
+    <svg className="chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Monthly breakdown chart">
+      {ticks.map((t, i) => {
+        const y = yOf(t);
+        return (
+          <g key={i}>
+            <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#EDF0F3" />
+            <text x={padL - 8} y={y + 3} textAnchor="end" fontSize="10.5" fill="#67798B">{`RM${rm0(Math.round(t / 1000))}k`}</text>
+          </g>
+        );
+      })}
+      {monthly.map((m, i) => {
+        const x = padL + i * slot + (slot - bw) / 2;
+        let base = 0;
+        const total = m.netSalary + m.epf + m.pcb;
+        return (
+          <g key={m.monthNo}>
+            <title>{`${m.month} — Net RM${rm(m.netSalary)}, EPF RM${rm(m.epf)}, PCB RM${rm(m.pcb)}`}</title>
+            {segs.map((s) => {
+              const v = m[s.key];
+              const y = yOf(base + v);
+              const h = (v / top) * innerH;
+              base += v;
+              return <rect key={s.key} x={x} y={y} width={bw} height={Math.max(0, h)} fill={s.color} />;
+            })}
+            <text x={x + bw / 2} y={H - 10} textAnchor="middle" fontSize="10.5" fill="#67798B">{m.month}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/* ============================================================================
+   UI components
+   ========================================================================== */
+/* ---- PCB bulk import/export spec (shared with the React client lib/pcbImport.js) ---- */
+const PCBIO = (function () {
+// ===========================================================================
+// PCB bulk import / export — single source of truth for the column layout, the
+// row -> calculateMtdFull() input mapping, the input -> row mapping (export /
+// template), the appended result columns, and small CSV helpers.
+//
+// The same column order is used by the downloadable Excel/CSV template, the
+// importer and the exporter, so a file exported from the app re-imports cleanly.
+// ===========================================================================
+
+const EMPLOYEE_CATEGORIES = [
+  'Resident', 'Non-Resident', 'Returning Expert Programme (REP)',
+  'Knowledge Worker (IRDA)', 'Position C-Suites',
+];
+const MARITAL_OPTIONS = [
+  'Single / spouse does not claim child relief',
+  'Married and spouse not working',
+  'Married and working spouse',
+  'Widow / divorced',
+];
+const YESNO = ['No', 'Yes'];
+
+// group ids used for colour-banding the template header
+const GROUPS = {
+  id: 'Identity & particulars',
+  child: 'Children (number claimed at full relief)',
+  accum: 'Accumulated / previous (YTD before the current month)',
+  current: 'Current month',
+  add: 'Additional remuneration (current month)',
+  rebate: 'Rebates (current month)',
+  tp1: 'TP1 reliefs (current month, optional)',
+};
+
+// target kinds: field (top-level input), child (childrenDetail.<cat>.r100),
+// ded (deductions.<key>), meta (kept for labelling only).
+const IMPORT_COLUMNS = [
+  { header: 'emp_id',                 group: 'id', type: 'text',  target: { k: 'meta', key: 'empId' },                  desc: 'Your employee reference / ID (optional).' },
+  { header: 'name',                   group: 'id', type: 'text',  target: { k: 'field', key: 'name' },                  desc: 'Employee name (for labelling).' },
+  { header: 'ic_passport',            group: 'id', type: 'text',  target: { k: 'field', key: 'identificationNo' },      desc: 'IC or passport number.' },
+  { header: 'tax_no',                 group: 'id', type: 'text',  target: { k: 'meta', key: 'taxNo' },                  desc: 'Income tax number (optional).' },
+  { header: 'month',                  group: 'id', type: 'int',   target: { k: 'field', key: 'monthNo' }, min: 1, max: 12, def: 1, desc: 'Current payroll month being calculated (1=Jan … 12=Dec).' },
+  { header: 'category',               group: 'id', type: 'enum',  options: EMPLOYEE_CATEGORIES, def: 'Resident', target: { k: 'field', key: 'employeeCategory' }, desc: 'Employee category. Non-Resident=30% flat; REP / Knowledge Worker / C-Suite=15% flat.' },
+  { header: 'marital_status',         group: 'id', type: 'enum',  options: MARITAL_OPTIONS, def: MARITAL_OPTIONS[0], target: { k: 'field', key: 'maritalStatus' }, desc: 'Maps to MTD category 1/2/3. "Married and spouse not working" gives spouse relief.' },
+  { header: 'disabled_self',          group: 'id', type: 'yesno', def: 'No', target: { k: 'field', key: 'disabledIndividual' }, desc: 'Is the employee a disabled (OKU) individual?' },
+  { header: 'disabled_spouse',        group: 'id', type: 'yesno', def: 'No', target: { k: 'field', key: 'disabledSpouse' }, desc: 'Disabled spouse (only counts when there is a qualifying spouse).' },
+
+  { header: 'child_under18',          group: 'child', type: 'int', target: { k: 'child', key: 'under18' },      desc: 'Children under 18 (RM2,000 each).' },
+  { header: 'child_school_local',     group: 'child', type: 'int', target: { k: 'child', key: 'study' },        desc: '18+ in pre-tertiary study in Malaysia (RM2,000 each).' },
+  { header: 'child_tertiary',         group: 'child', type: 'int', target: { k: 'child', key: 'tertiary' },     desc: '18+ in tertiary (diploma+ MY / degree+ abroad) (RM8,000 each).' },
+  { header: 'child_disabled',         group: 'child', type: 'int', target: { k: 'child', key: 'disabled' },     desc: 'Disabled child (RM6,000 each).' },
+  { header: 'child_disabled_tertiary',group: 'child', type: 'int', target: { k: 'child', key: 'disabledStudy' },desc: 'Disabled child in tertiary education (RM14,000 each).' },
+
+  { header: 'accumulated_remuneration',     group: 'accum', type: 'num', target: { k: 'field', key: 'accumulatedRemuneration' }, desc: 'Y — gross remuneration paid YTD before this month (incl. previous employer / BIK / VOLA).' },
+  { header: 'accumulated_epf',              group: 'accum', type: 'num', target: { k: 'field', key: 'accumulatedEpf' },          desc: 'K — EPF/approved fund deducted YTD (relief is capped at RM4,000/yr).' },
+  { header: 'accumulated_mtd_paid',         group: 'accum', type: 'num', target: { k: 'field', key: 'accumulatedMtdPaid' },      desc: 'MTD/PCB already paid YTD (incl. previous employer).' },
+  { header: 'accumulated_zakat',            group: 'accum', type: 'num', target: { k: 'field', key: 'accumulatedZakat' },        desc: 'Zakat paid via salary deduction YTD.' },
+  { header: 'accumulated_other_deductions', group: 'accum', type: 'num', target: { k: 'field', key: 'accumulatedDeductions' },   desc: 'Other approved deductions / reliefs already given YTD (TP3).' },
+
+  { header: 'current_remuneration', group: 'current', type: 'num',  target: { k: 'field', key: 'currentRemuneration' }, desc: 'This month\'s normal cash remuneration (before EPF).' },
+  { header: 'epf_rate',             group: 'current', type: 'rate', def: 0.11, target: { k: 'field', key: 'epfRate' },  desc: 'Employee EPF rate, e.g. 0.11. Used only when current_epf is blank.' },
+  { header: 'current_epf',          group: 'current', type: 'num',  optional: true, target: { k: 'field', key: 'currentEpf' }, desc: 'Override: actual employee EPF this month. Leave blank to auto-calc from epf_rate.' },
+  { header: 'current_bik',          group: 'current', type: 'num',  target: { k: 'field', key: 'currentBik' },  desc: 'Benefit-in-kind this month.' },
+  { header: 'current_vola',         group: 'current', type: 'num',  target: { k: 'field', key: 'currentVola' }, desc: 'Value of living accommodation this month.' },
+
+  { header: 'bonus',                 group: 'add', type: 'num', target: { k: 'field', key: 'addBonus' },        desc: 'Bonus (additional remuneration).' },
+  { header: 'arrears',               group: 'add', type: 'num', target: { k: 'field', key: 'addArrears' },      desc: 'Arrears of pay.' },
+  { header: 'commissions',           group: 'add', type: 'num', target: { k: 'field', key: 'addCommissions' },  desc: 'Commissions not paid monthly.' },
+  { header: 'gratuity',              group: 'add', type: 'num', target: { k: 'field', key: 'addGratuity' },     desc: 'Gratuity.' },
+  { header: 'compensation',          group: 'add', type: 'num', target: { k: 'field', key: 'addCompensation' }, desc: 'Compensation for loss of employment.' },
+  { header: 'director_fee',          group: 'add', type: 'num', target: { k: 'field', key: 'addDirectorFee' },  desc: 'Director\'s fee not paid monthly.' },
+  { header: 'tax_borne_by_employer', group: 'add', type: 'num', target: { k: 'field', key: 'addTaxBorne' },     desc: 'Income tax paid by employer.' },
+  { header: 'other_additional',      group: 'add', type: 'num', target: { k: 'field', key: 'addOthers' },       desc: 'Other additional remuneration.' },
+  { header: 'epf_on_additional',     group: 'add', type: 'num', target: { k: 'field', key: 'addEpf' },          desc: 'EPF on the additional remuneration (shares the RM4,000 cap).' },
+
+  { header: 'zakat_current_month', group: 'rebate', type: 'num', target: { k: 'field', key: 'zakatCurrentMonth' }, desc: 'Zakat/fitrah this month (rebate against MTD).' },
+  { header: 'departure_levy',      group: 'rebate', type: 'num', target: { k: 'field', key: 'departureLevy' },     desc: 'Departure levy for umrah/religious travel (rebate).' },
+
+  { header: 'tp1_parents_medical',      group: 'tp1', type: 'num', cap: 8000,  target: { k: 'ded', key: 'parents_medical' }, desc: 'Medical / care for parents & grandparents (group cap 8,000).' },
+  { header: 'tp1_disability_equipment', group: 'tp1', type: 'num', cap: 6000,  target: { k: 'ded', key: 'support_equip' },  desc: 'Basic supporting equipment for disabilities (cap 6,000).' },
+  { header: 'tp1_study_self',           group: 'tp1', type: 'num', cap: 7000,  target: { k: 'ded', key: 'study_other' },    desc: 'Study fees — self (cap 7,000).' },
+  { header: 'tp1_medical',              group: 'tp1', type: 'num', cap: 10000, target: { k: 'ded', key: 'med_serious' },     desc: 'Medical expenses self/spouse/child (cap 10,000).' },
+  { header: 'tp1_tourism',              group: 'tp1', type: 'num', cap: 1000,  target: { k: 'ded', key: 'tourism' },         desc: 'Tourist attractions & cultural programmes admission (cap 1,000; new YA2026).' },
+  { header: 'tp1_lifestyle',            group: 'tp1', type: 'num', cap: 2500,  target: { k: 'ded', key: 'lifestyle' },       desc: 'Lifestyle — books / PC / internet / courses (cap 2,500).' },
+  { header: 'tp1_lifestyle_sports',     group: 'tp1', type: 'num', cap: 1000,  target: { k: 'ded', key: 'lifestyle_sports' },desc: 'Lifestyle — sports equipment / gym (cap 1,000).' },
+  { header: 'tp1_breastfeeding',        group: 'tp1', type: 'num', cap: 1000,  target: { k: 'ded', key: 'breastfeeding' },   desc: 'Breastfeeding equipment, child ≤2 (cap 1,000).' },
+  { header: 'tp1_childcare',            group: 'tp1', type: 'num', cap: 3000,  target: { k: 'ded', key: 'childcare' },       desc: 'Childcare / kindergarten, child ≤6 (cap 3,000).' },
+  { header: 'tp1_sspn',                 group: 'tp1', type: 'num', cap: 8000,  target: { k: 'ded', key: 'sspn' },            desc: 'Net SSPN savings (cap 8,000).' },
+  { header: 'tp1_alimony',              group: 'tp1', type: 'num', cap: 4000,  target: { k: 'ded', key: 'alimony' },         desc: 'Alimony to ex-wife (cap 4,000).' },
+  { header: 'tp1_voluntary_epf',        group: 'tp1', type: 'num', cap: 4000,  target: { k: 'ded', key: 'vol_epf' },         desc: 'Voluntary EPF (within the 7,000 EPF+life group; sub-cap 4,000).' },
+  { header: 'tp1_life_insurance',       group: 'tp1', type: 'num', cap: 3000,  target: { k: 'ded', key: 'life_ins' },        desc: 'Life insurance / takaful (sub-cap 3,000).' },
+  { header: 'tp1_prs',                  group: 'tp1', type: 'num', cap: 3000,  target: { k: 'ded', key: 'prs' },             desc: 'PRS & deferred annuity (cap 3,000).' },
+  { header: 'tp1_edu_med_insurance',    group: 'tp1', type: 'num', cap: 4000,  target: { k: 'ded', key: 'edu_med_ins' },     desc: 'Education & medical insurance (cap 4,000).' },
+  { header: 'tp1_perkeso',              group: 'tp1', type: 'num', cap: 350,   target: { k: 'ded', key: 'perkeso' },         desc: 'PERKESO (SOCSO/EIS) contribution (cap 350).' },
+  { header: 'tp1_ev_green',             group: 'tp1', type: 'num', cap: 2500,  target: { k: 'ded', key: 'ev_green' },        desc: 'EV charging / food-waste composter (cap 2,500).' },
+  { header: 'tp1_home_loan_interest',   group: 'tp1', type: 'num', cap: 7000,  target: { k: 'ded', key: 'home_500' },        desc: 'Interest on first home loan (house ≤500k; cap 7,000).' },
+];
+
+const RESULT_COLUMNS = [
+  { header: 'result_mtd_category',           key: 'mtdCategory' },
+  { header: 'result_current_gross',          key: 'currentGross' },
+  { header: 'result_employee_epf',           key: 'employeeEpf' },
+  { header: 'result_total_deductions',       key: 'totalDeductions' },
+  { header: 'result_chargeable_income',      key: 'estimatedAnnualTaxableIncome' },
+  { header: 'result_tax_band',               key: 'taxBand' },
+  { header: 'result_annual_tax_after_rebate',key: 'annualTaxAfterRebate' },
+  { header: 'result_normal_mtd',             key: 'normalMtd' },
+  { header: 'result_additional_mtd',         key: 'additionalMtd' },
+  { header: 'result_pcb_this_month',         key: 'estimatedPcbCurrentMonth' },
+  { header: 'result_net_salary',             key: 'netSalary' },
+  { header: 'result_status',                 key: 'status' },
+];
+
+// --------------------------------------------------------------------------
+const normKey = (s) => String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]/g, '');
+const numv = (v) => { const n = parseFloat(String(v).replace(/[, ]/g, '')); return Number.isFinite(n) ? n : 0; };
+const isBlank = (v) => v === undefined || v === null || String(v).trim() === '';
+
+function coerceEnum(v, options, def) {
+  if (isBlank(v)) return def;
+  const n = normKey(v);
+  const hit = options.find((o) => normKey(o) === n || normKey(o).startsWith(n) || n.startsWith(normKey(o)));
+  if (hit) return hit;
+  // loose keyword match for category / marital
+  if (n.includes('nonresident') || n === 'nr') return 'Non-Resident';
+  if (n.includes('notworking')) return 'Married and spouse not working';
+  if (n.includes('working')) return 'Married and working spouse';
+  if (n.includes('widow') || n.includes('divorc')) return 'Widow / divorced';
+  if (n.includes('single')) return options[0];
+  return v; // pass through; engine is tolerant
+}
+function coerceYesNo(v) {
+  if (isBlank(v)) return false;
+  const n = normKey(v);
+  return n === 'yes' || n === 'y' || n === 'true' || n === '1' || n === 'x';
+}
+
+// Build a normalized lookup for one parsed row (keys = original headers).
+function rowLookup(row) {
+  const map = {};
+  Object.keys(row || {}).forEach((k) => { map[normKey(k)] = row[k]; });
+  return map;
+}
+
+// Convert one parsed row object -> { input, meta, warnings }.
+function rowToInput(row) {
+  const L = rowLookup(row);
+  const input = { childrenDetail: {}, deductions: {} };
+  const meta = {};
+  const warnings = [];
+  for (const col of IMPORT_COLUMNS) {
+    const raw = L[normKey(col.header)] ?? L[normKey(col.target.key)];
+    let val;
+    if (col.type === 'enum') val = coerceEnum(raw, col.options, col.def);
+    else if (col.type === 'yesno') val = coerceYesNo(raw);
+    else if (col.type === 'text') val = isBlank(raw) ? '' : String(raw).trim();
+    else if (col.type === 'rate') val = isBlank(raw) ? (col.def ?? 0) : numv(raw);
+    else { // int / num
+      if (col.optional && isBlank(raw)) { val = ''; }
+      else { val = isBlank(raw) ? (col.def ?? 0) : numv(raw); if (col.type === 'int') val = Math.round(val); }
+    }
+    if (col.cap != null && typeof val === 'number' && val > col.cap) warnings.push(`${col.header} ${val} exceeds the ${col.cap} cap (will be capped on calculation).`);
+    if (col.min != null && typeof val === 'number' && val < col.min) val = col.min;
+    if (col.max != null && typeof val === 'number' && val > col.max) val = col.max;
+
+    if (col.target.k === 'field') input[col.target.key] = val;
+    else if (col.target.k === 'meta') meta[col.target.key] = val;
+    else if (col.target.k === 'child') { if (val) input.childrenDetail[col.target.key] = { r100: val, r50: 0 }; }
+    else if (col.target.k === 'ded') { if (!isBlank(raw) && val !== '') input.deductions[col.target.key] = val; }
+  }
+  input.name = input.name || meta.empId || '';
+  return { input, meta, warnings };
+}
+
+// Convert a calculateMtdFull input (+ optional meta) back into a flat row object.
+function inputToRow(input = {}, meta = {}) {
+  const row = {};
+  for (const col of IMPORT_COLUMNS) {
+    const t = col.target;
+    let v = '';
+    if (t.k === 'field') v = input[t.key];
+    else if (t.k === 'meta') v = meta[t.key];
+    else if (t.k === 'child') v = (input.childrenDetail && input.childrenDetail[t.key]) ? input.childrenDetail[t.key].r100 : '';
+    else if (t.k === 'ded') v = (input.deductions && input.deductions[t.key] != null) ? input.deductions[t.key] : '';
+    if (col.type === 'yesno') v = (v === true || v === 'Yes') ? 'Yes' : 'No';
+    if (v === undefined || v === null) v = '';
+    row[col.header] = v;
+  }
+  return row;
+}
+
+function resultRow(result = {}) {
+  const row = {};
+  for (const col of RESULT_COLUMNS) {
+    let v = result[col.key];
+    if (typeof v === 'number') v = Math.round((v + Number.EPSILON) * 100) / 100;
+    row[col.header] = v == null ? '' : v;
+  }
+  return row;
+}
+
+const TEMPLATE_HEADERS = IMPORT_COLUMNS.map((c) => c.header);
+const FULL_HEADERS = [...TEMPLATE_HEADERS, ...RESULT_COLUMNS.map((c) => c.header)];
+
+// Two illustrative rows used in the template + sample CSV.
+const SAMPLE_ROWS = [
+  {
+    emp_id: 'E001', name: 'Aisyah binti Rahman', ic_passport: '900101-10-1234', tax_no: 'SG1234567890',
+    month: 6, category: 'Resident', marital_status: 'Married and spouse not working',
+    disabled_self: 'No', disabled_spouse: 'No', child_under18: 2,
+    accumulated_remuneration: 30000, accumulated_epf: 3300, accumulated_mtd_paid: 450, accumulated_zakat: 0, accumulated_other_deductions: 0,
+    current_remuneration: 6000, epf_rate: 0.11, current_bik: 0, current_vola: 0,
+    bonus: 0, zakat_current_month: 0, departure_levy: 0, tp1_lifestyle: 2500, tp1_life_insurance: 3000,
+  },
+  {
+    emp_id: 'E002', name: 'Daniel Tan', ic_passport: '850505-08-4321', tax_no: 'SG0987654321',
+    month: 6, category: 'Resident', marital_status: 'Single / spouse does not claim child relief',
+    disabled_self: 'No', disabled_spouse: 'No',
+    accumulated_remuneration: 0, accumulated_epf: 0, accumulated_mtd_paid: 0, accumulated_zakat: 0, accumulated_other_deductions: 0,
+    current_remuneration: 8000, epf_rate: 0.11, current_bik: 0, current_vola: 0,
+    bonus: 8000, epf_on_additional: 880, zakat_current_month: 0, departure_levy: 0,
+  },
+];
+
+// -------- tiny CSV helpers (no dependency; used by the preview & as fallback) --------
+function toCSV(headers, rows) {
+  const esc = (v) => {
+    const s = v == null ? '' : String(v);
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = [headers.map(esc).join(',')];
+  for (const r of rows) lines.push(headers.map((h) => esc(r[h])).join(','));
+  return lines.join('\r\n');
+}
+
+function parseCSV(text) {
+  const rows = [];
+  let i = 0, field = '', record = [], inQ = false;
+  const s = String(text).replace(/^\uFEFF/, '');
+  const pushF = () => { record.push(field); field = ''; };
+  const pushR = () => { rows.push(record); record = []; };
+  while (i < s.length) {
+    const c = s[i];
+    if (inQ) {
+      if (c === '"') { if (s[i + 1] === '"') { field += '"'; i += 2; continue; } inQ = false; i++; continue; }
+      field += c; i++; continue;
+    }
+    if (c === '"') { inQ = true; i++; continue; }
+    if (c === ',') { pushF(); i++; continue; }
+    if (c === '\r') { i++; continue; }
+    if (c === '\n') { pushF(); pushR(); i++; continue; }
+    field += c; i++;
+  }
+  if (field !== '' || record.length) { pushF(); pushR(); }
+  if (!rows.length) return [];
+  const headers = rows[0].map((h) => h.trim());
+  return rows.slice(1)
+    .filter((r) => r.some((v) => String(v).trim() !== ''))
+    .map((r) => { const o = {}; headers.forEach((h, j) => { o[h] = r[j] ?? ''; }); return o; });
+}
+
+// Map an employee master record (Employees page / DB) into a template row, so a
+// roster can be exported, edited and re-imported. month defaults to the current
+// calendar month.
+function employeeToImportRow(emp = {}, month) {
+  const married = String(emp.maritalStatus || '').toLowerCase() === 'married';
+  const marital = married
+    ? (emp.spouseWorking ? 'Married and working spouse' : 'Married and spouse not working')
+    : 'Single / spouse does not claim child relief';
+  const input = {
+    name: emp.name || '',
+    identificationNo: emp.icPassport || '',
+    monthNo: month || (new Date().getMonth() + 1),
+    employeeCategory: emp.residentStatus === 'Non-Resident' ? 'Non-Resident' : 'Resident',
+    maritalStatus: marital,
+    disabledIndividual: !!emp.disabledIndividual,
+    disabledSpouse: !!emp.disabledSpouse,
+    childrenDetail: Number(emp.children) > 0 ? { under18: { r100: Number(emp.children), r50: 0 } } : {},
+    currentRemuneration: (Number(emp.basicSalary) || 0) + (Number(emp.fixedAllowance) || 0),
+    epfRate: emp.epfRate != null ? Number(emp.epfRate) : 0.11,
+    deductions: {},
+  };
+  return inputToRow(input, { empId: emp.employeeId || '', taxNo: emp.taxNo || '' });
+}
+  return { IMPORT_COLUMNS, RESULT_COLUMNS, GROUPS, TEMPLATE_HEADERS, FULL_HEADERS, SAMPLE_ROWS, EMPLOYEE_CATEGORIES, MARITAL_OPTIONS, YESNO, rowToInput, inputToRow, resultRow, employeeToImportRow, parseCSV, toCSV };
+})();
+
+const NAV = [
+  { id: 'dashboard', label: 'Dashboard', ic: '▦' },
+  { id: 'employees', label: 'Employees', ic: '👤' },
+  { id: 'payroll', label: 'Payroll & PCB', ic: '▤' },
+  { id: 'calculator', label: 'PCB Calculator', ic: '∑' },
+  { id: 'importexport', label: 'Import / Export', ic: '⇅' },
+  { id: 'eaform', label: 'EA Form (C.P.8A)', ic: '🧾' },
+  { id: 'cp8d', label: 'CP8D', ic: '📑' },
+  { id: 'taxrates', label: 'Tax Rates', ic: '%' },
+  { id: 'statutory', label: 'Statutory Tables', ic: '🛡' },
+  { id: 'settings', label: 'Settings', ic: '⚙' },
+];
+const TITLES = {
+  dashboard: ['Dashboard', 'PCB / MTD overview for the year of assessment'],
+  employees: ['Employees', 'Employee master data and statutory profile'],
+  payroll: ['Payroll & PCB', 'Generated 12-month monthly tax deduction schedule'],
+  calculator: ['PCB Calculator', 'Estimate monthly tax deduction for any scenario'],
+  importexport: ['Import / Export', 'Bulk PCB calculation from a roster file (Excel / CSV)'],
+  taxrates: ['Tax Rates', 'Resident progressive bands and statutory reliefs'],
+  eaform: ['EA Form (C.P.8A)', 'Annual statement of remuneration per employee'],
+  cp8d: ['CP8D', 'Statement of remuneration for all employees (with Form E)'],
+  statutory: ['Statutory Tables', 'EPF, SOCSO, SOCSO Lindung 24 (SKBBK) and EIS / SIP schedules'],
+  settings: ['Settings', 'Reliefs, rates and year of assessment'],
+};
+
+function Sidebar({ view, onNavigate }) {
+  return (
+    <aside className="sidebar">
+      <div className="brand">
+        <div className="brand-mark">PCB</div>
+        <div className="brand-text"><strong>LHDN Tax System</strong><span>MTD / PCB Estimator</span></div>
+      </div>
+      {NAV.map((nv) => (
+        <div key={nv.id} className={`nav-item ${view === nv.id ? 'active' : ''}`} onClick={() => onNavigate(nv.id)}>
+          <span className="ic">{nv.ic}</span>{nv.label}
+        </div>
+      ))}
+      <div className="sidebar-foot">Estimator only. Confirm final figures against HASiL e-PCB / e-CP39 before submission.</div>
+    </aside>
+  );
+}
+
+const Stat = ({ label, value, unit, foot, color }) => (
+  <div className="card stat">
+    <span className="accent" style={{ background: color }} />
+    <div className="label">{label}</div>
+    <div className="value tnum">{unit && <span className="unit">{unit}</span>}{value}</div>
+    {foot && <div className="foot">{foot}</div>}
+  </div>
+);
+
+function Dashboard({ data, year }) {
+  const hasData = data.recordCount > 0;
+  return (
+    <div className="grid">
+      <div className="grid stat-grid">
+        <Stat label="Active Employees" value={rm0(data.activeEmployees)} foot={`${data.totalEmployees} total on file`} color="var(--ink)" />
+        <Stat label="Total Gross Pay" unit="RM" value={rm(data.totalGrossPay)} foot="Annual, all months" color="var(--gold)" />
+        <Stat label="Total Employee EPF" unit="RM" value={rm(data.totalEmployeeEpf)} foot="Actual annual deduction" color="var(--epf)" />
+        <Stat label="Total Estimated PCB" unit="RM" value={rm(data.totalPcb)} foot="Annual MTD" color="var(--pcb)" />
+        <Stat label="Total Net Salary" unit="RM" value={rm(data.totalNetSalary)} foot="After EPF, PCB & deductions" color="var(--teal)" />
+        <Stat label="Rows Requiring PCB" value={rm0(data.rowsRequiringPcb)} foot={`of ${data.recordCount} monthly rows`} color="var(--ink-2)" />
+      </div>
+      {!hasData ? (
+        <div className="card empty">No payroll records for {year}. Go to <strong>Payroll &amp; PCB</strong> and generate the schedule.</div>
+      ) : (
+        <>
+          <div className="card">
+            <div className="card-h"><h2>Monthly breakdown</h2><span className="sub">Net + EPF + PCB stacked by month</span></div>
+            <div className="card-pad">
+              <StackedBarChart monthly={data.monthly} />
+              <div className="legend" style={{ marginTop: 12, justifyContent: 'center' }}>
+                <span><i style={{ background: '#0E7C7B' }} />Net salary</span>
+                <span><i style={{ background: '#2E6CB5' }} />EPF</span>
+                <span><i style={{ background: '#C4622D' }} />PCB</span>
+              </div>
+            </div>
+          </div>
+          <div className="card">
+            <div className="card-h"><h2>Distribution by tax band</h2></div>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Band</th><th className="num">Monthly rows</th><th className="num">PCB (annual, RM)</th></tr></thead>
+                <tbody>
+                  {data.byBand.map((b) => (
+                    <tr key={b.band}><td><span className="band-chip">{b.band}</span></td><td className="num">{b.count}</td><td className="num">{rm(b.pcb)}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+const BLANK_EMP = {
+  employeeId: '', name: '', icPassport: '', taxNo: '', residentStatus: 'Resident', maritalStatus: 'Single',
+  spouseWorking: false, children: 0, disabledIndividual: false, disabledSpouse: false, epfRate: 0.11,
+  fixedAllowance: 0, otherMonthlyDeduction: 0, basicSalary: 0, active: true, remarks: '',
+};
+function EmployeeForm({ initial, onClose, onSave }) {
+  const [f, setF] = useState({ ...BLANK_EMP, ...initial });
+  const isEdit = !!initial;
+  const set = (k) => (e) => { const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; setF((p) => ({ ...p, [k]: v })); };
+  const numf = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value === '' ? '' : Number(e.target.value) }));
+  const boolf = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value === 'Yes' }));
+  const save = () => {
+    onSave({ ...f, children: Number(f.children) || 0, epfRate: Number(f.epfRate) || 0, fixedAllowance: Number(f.fixedAllowance) || 0, otherMonthlyDeduction: Number(f.otherMonthlyDeduction) || 0, basicSalary: Number(f.basicSalary) || 0 }, isEdit);
+  };
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-h"><h3>{isEdit ? 'Edit employee' : 'New employee'}</h3><button className="btn ghost" onClick={onClose}>✕</button></div>
+        <div className="card-pad">
+          <div className="form-grid">
+            <label className="field"><span>Employee ID</span><input value={f.employeeId} onChange={set('employeeId')} disabled={isEdit} /></label>
+            <label className="field"><span>Name</span><input value={f.name} onChange={set('name')} /></label>
+            <label className="field"><span>IC / Passport</span><input value={f.icPassport} onChange={set('icPassport')} /></label>
+            <label className="field"><span>Tax No.</span><input value={f.taxNo} onChange={set('taxNo')} /></label>
+            <label className="field"><span>Resident status</span><select value={f.residentStatus} onChange={set('residentStatus')}><option>Resident</option><option>Non-Resident</option></select></label>
+            <label className="field"><span>Marital status</span><select value={f.maritalStatus} onChange={set('maritalStatus')}><option>Single</option><option>Married</option></select></label>
+            <label className="field"><span>Spouse working?</span><select value={f.spouseWorking ? 'Yes' : 'No'} onChange={boolf('spouseWorking')}><option>No</option><option>Yes</option></select></label>
+            <label className="field"><span>Children</span><input type="number" min="0" value={f.children} onChange={numf('children')} /></label>
+            <label className="field"><span>Disabled individual?</span><select value={f.disabledIndividual ? 'Yes' : 'No'} onChange={boolf('disabledIndividual')}><option>No</option><option>Yes</option></select></label>
+            <label className="field"><span>Disabled spouse?</span><select value={f.disabledSpouse ? 'Yes' : 'No'} onChange={boolf('disabledSpouse')}><option>No</option><option>Yes</option></select></label>
+            <label className="field"><span>EPF rate (e.g. 0.11)</span><input type="number" step="0.01" value={f.epfRate} onChange={numf('epfRate')} /></label>
+            <label className="field"><span>Basic salary (RM/month)</span><input type="number" value={f.basicSalary} onChange={numf('basicSalary')} /></label>
+            <label className="field"><span>Fixed allowance (RM)</span><input type="number" value={f.fixedAllowance} onChange={numf('fixedAllowance')} /></label>
+            <label className="field"><span>Other monthly deduction (RM)</span><input type="number" value={f.otherMonthlyDeduction} onChange={numf('otherMonthlyDeduction')} /></label>
+          </div>
+          <div className="row">
+            <div className="spacer" />
+            <button className="btn" onClick={onClose}>Cancel</button>
+            <button className="btn primary" onClick={save} disabled={!f.employeeId || !f.name}>Save employee</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+function Employees({ list, onSave, onDelete }) {
+  const [editing, setEditing] = useState(null);
+  const [show, setShow] = useState(false);
+  return (
+    <div className="grid">
+      <div className="card">
+        <div className="card-h">
+          <h2>Employee master ({list.length})</h2>
+          <button className="btn gold sm" onClick={() => { setEditing(null); setShow(true); }}>+ Add employee</button>
+        </div>
+        {list.length === 0 ? <div className="empty">No employees yet. Add one to get started.</div> : (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>Status</th><th>Marital</th><th className="num">Children</th><th className="num">EPF</th><th className="num">Basic (RM)</th><th className="num">Allow. (RM)</th><th>Active</th><th></th></tr></thead>
+              <tbody>
+                {list.map((e) => (
+                  <tr key={e.employeeId}>
+                    <td><strong>{e.employeeId}</strong></td>
+                    <td>{e.name}</td>
+                    <td><span className={`badge ${e.residentStatus === 'Resident' ? 'res' : 'nonres'}`}>{e.residentStatus}</span></td>
+                    <td>{e.maritalStatus}</td>
+                    <td className="num">{e.children}</td>
+                    <td className="num">{pct(e.epfRate)}</td>
+                    <td className="num">{rm(e.basicSalary)}</td>
+                    <td className="num">{rm(e.fixedAllowance)}</td>
+                    <td>{e.active ? '✓' : '—'}</td>
+                    <td className="num">
+                      <button className="btn sm" onClick={() => { setEditing(e); setShow(true); }}>Edit</button>{' '}
+                      <button className="btn ghost sm" onClick={() => { if (confirm(`Delete ${e.name}?`)) onDelete(e.employeeId); }}>Delete</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      {show && <EmployeeForm initial={editing} onClose={() => setShow(false)} onSave={(emp, isEdit) => { onSave(emp, isEdit); setShow(false); }} />}
+    </div>
+  );
+}
+
+function Payroll({ records, employees, year, onRegenerate, onClear }) {
+  const [emp, setEmp] = useState('all');
+  const [msg, setMsg] = useState('');
+  const empList = useMemo(() => {
+    const seen = new Map();
+    records.forEach((r) => { if (!seen.has(r.employeeId)) seen.set(r.employeeId, r.employeeName); });
+    return [...seen.entries()].map(([id, name]) => ({ id, name }));
+  }, [records]);
+  const shown = emp === 'all' ? records : records.filter((r) => r.employeeId === emp);
+  return (
+    <div className="grid">
+      <div className="card">
+        <div className="card-h">
+          <h2>Monthly PCB schedule — {year}</h2>
+          <div className="row" style={{ gap: 8 }}>
+            <button className="btn ghost sm" onClick={() => { onClear(); setMsg(''); }} disabled={records.length === 0}>Clear year</button>
+            <button className="btn gold sm" onClick={() => { onRegenerate(); setMsg(`Generated 12-month schedules for ${employees.filter((e) => e.active).length} active employee(s).`); }}>↻ Generate all schedules</button>
+          </div>
+        </div>
+        {msg && <div className="card-pad" style={{ color: 'var(--teal)', fontSize: 13, paddingBottom: 0 }}>{msg}</div>}
+        {records.length === 0 ? (
+          <div className="empty">No payroll records for {year}. Click <strong>Generate all schedules</strong> to build the 12-month MTD schedule for every active employee.</div>
+        ) : (
+          <>
+            <div className="card-pad" style={{ paddingBottom: 0 }}>
+              <label className="field" style={{ maxWidth: 280 }}>
+                <span>Filter by employee</span>
+                <select value={emp} onChange={(e) => setEmp(e.target.value)}>
+                  <option value="all">All employees ({empList.length})</option>
+                  {empList.map((x) => <option key={x.id} value={x.id}>{x.id} — {x.name}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Employee</th><th>Month</th><th className="num">Gross (RM)</th><th className="num">EPF (RM)</th><th className="num">PCB (RM)</th><th className="num">Net (RM)</th><th>Band</th><th>Status</th></tr></thead>
+                <tbody>
+                  {shown.map((r) => (
+                    <tr key={r._id}>
+                      <td><strong>{r.employeeId}</strong><span className="muted" style={{ display: 'block', fontSize: 12 }}>{r.employeeName}</span></td>
+                      <td>{r.month}</td>
+                      <td className="num">{rm(r.grossPay)}</td>
+                      <td className="num">{rm(r.employeeEpf)}</td>
+                      <td className="num pcb-num">{rm(r.estimatedPcbCurrentMonth)}</td>
+                      <td className="num pos">{rm(r.netSalary)}</td>
+                      <td><span className="band-chip">{r.taxBand}</span></td>
+                      <td><span className={`badge ${r.estimatedPcbCurrentMonth > 0 ? 'req' : 'no'}`}>{r.estimatedPcbCurrentMonth > 0 ? 'PCB Required' : 'No PCB'}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const EMPLOYEE_CATEGORIES = ['Resident', 'Non-Resident', 'Returning Expert Programme (REP)', 'Knowledge Worker (IRDA)', 'Position C-Suites'];
+const MARITAL_OPTIONS = ['Single / spouse does not claim child relief', 'Married and spouse not working', 'Married and working spouse', 'Widow / divorced'];
+function blankEpcb() {
+  return {
+    name: '', identificationNo: '', monthNo: 1, employeeCategory: 'Resident',
+    maritalStatus: 'Single / spouse does not claim child relief', disabledIndividual: false, disabledSpouse: false,
+    childrenDetail: {}, accumulatedRemuneration: 0, accumulatedEpf: 0, accumulatedMtdPaid: 0,
+    accumulatedZakat: 0, accumulatedDeductions: 0, currentRemuneration: 5000, epfRate: 0.11,
+    currentEpf: '', currentBik: 0, currentVola: 0, addEpf: 0, deductions: {}, zakatCurrentMonth: 0, departureLevy: 0,
+  };
+}
+function Section({ title, sub, open, onToggle, children }) {
+  return (
+    <div className="card">
+      <div className="card-h sec-h" onClick={onToggle}>
+        <div><h2>{title}</h2>{sub && <span className="sub">{sub}</span>}</div>
+        <span className="chevron">{open ? '▾' : '▸'}</span>
+      </div>
+      {open && <div className="card-pad">{children}</div>}
+    </div>
+  );
+}
+const ResRow = ({ label, value, strong, accent, muted }) => (
+  <div className={`result-row ${strong ? 'strong' : ''}`}><span>{label}</span><span className="tnum" style={muted ? { color: 'var(--muted, #8a94a6)', fontStyle: 'italic' } : (accent ? { color: accent } : undefined)}>{value}</span></div>
+);
+function Calculator({ settings, bands, year }) {
+  const [f, setF] = useState(blankEpcb());
+  const [open, setOpen] = useState({ who: true, kids: false, accum: false, cur: true, add: false, ded: false, reb: false });
+  const [res, setRes] = useState(null);
+  const toggle = (k) => setOpen((p) => ({ ...p, [k]: !p[k] }));
+  const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
+  const numf = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value === '' ? '' : Number(e.target.value) }));
+  const boolf = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value === 'Yes' }));
+  const setChild = (cat, rate) => (e) => setF((p) => ({ ...p, childrenDetail: { ...p.childrenDetail, [cat]: { ...(p.childrenDetail[cat] || {}), [rate]: e.target.value === '' ? '' : Number(e.target.value) } } }));
+  const setDed = (id) => (e) => setF((p) => ({ ...p, deductions: { ...p.deductions, [id]: e.target.value === '' ? '' : Number(e.target.value) } }));
+  const flat = f.employeeCategory !== 'Resident';
+  const liveTp1 = useMemo(() => computeTp1Total(f.deductions), [f.deductions]);
+  const liveChild = useMemo(() => childReliefDisplay(f.childrenDetail), [f.childrenDetail]);
+  const totalAdditional = useMemo(() => ADDITIONAL_ITEMS.reduce((a, it) => a + num(f[it.id]), 0), [f]);
+  const calc = () => setRes(calculateMtdFull(f, settings, bands));
+  const stat = useMemo(() => (res ? statutoryDeductions(res.currentRemuneration, { socsoCategory: 1, epfCategory: 'below60', skbbkPhase: 1, monthNo: res.monthNo, year: SKBBK_EFFECTIVE.year }) : null), [res]);
+  const reset = () => { setF(blankEpcb()); setRes(null); };
+  return (
+    <div className="grid two-col-wide">
+      <div className="grid">
+        <Section title="Employee particulars" sub="Category, marital status & disability" open={open.who} onToggle={() => toggle('who')}>
+          <div className="form-grid">
+            <label className="field"><span>Name</span><input value={f.name} onChange={set('name')} /></label>
+            <label className="field"><span>Identification No.</span><input value={f.identificationNo} onChange={set('identificationNo')} /></label>
+            <label className="field"><span>Month</span><select value={f.monthNo} onChange={numf('monthNo')}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m} ({i + 1})</option>)}</select></label>
+            <label className="field"><span>Year of assessment</span><input value={year || (settings && settings.yearOfAssessment) || ''} disabled /></label>
+            <label className="field"><span>Employee category</span><select value={f.employeeCategory} onChange={set('employeeCategory')}>{EMPLOYEE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
+            <label className="field"><span>Marital status</span><select value={f.maritalStatus} onChange={set('maritalStatus')} disabled={flat}>{MARITAL_OPTIONS.map((m) => <option key={m} value={m}>{m}</option>)}</select></label>
+            <label className="field"><span>Disabled individual?</span><select value={f.disabledIndividual ? 'Yes' : 'No'} onChange={boolf('disabledIndividual')} disabled={flat}><option>No</option><option>Yes</option></select></label>
+            <label className="field"><span>Disabled spouse?</span><select value={f.disabledSpouse ? 'Yes' : 'No'} onChange={boolf('disabledSpouse')} disabled={flat}><option>No</option><option>Yes</option></select></label>
+          </div>
+        </Section>
+        <Section title="Number of children" sub={`Child relief: RM ${rm(liveChild)}`} open={open.kids} onToggle={() => toggle('kids')}>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Category</th><th className="num">100%</th><th className="num">50%</th><th className="num">Relief / child</th></tr></thead>
+              <tbody>
+                {CHILD_CATEGORIES.map((c) => (
+                  <tr key={c.id}>
+                    <td>{c.label}</td>
+                    <td className="num cell-in"><input type="number" min="0" value={(f.childrenDetail[c.id] || {}).r100 ?? ''} onChange={setChild(c.id, 'r100')} /></td>
+                    <td className="num cell-in"><input type="number" min="0" value={(f.childrenDetail[c.id] || {}).r50 ?? ''} onChange={setChild(c.id, 'r50')} /></td>
+                    <td className="num muted">{rm(CHILD_RELIEF_DISPLAY[c.id])}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Section>
+        <Section title="Accumulated (previous months, incl. previous employer)" sub="Y / K / MTD / Zakat year-to-date" open={open.accum} onToggle={() => toggle('accum')}>
+          <div className="form-grid">
+            <label className="field"><span>Accumulated remuneration (incl. BIK/VOLA)</span><input type="number" value={f.accumulatedRemuneration} onChange={numf('accumulatedRemuneration')} /></label>
+            <label className="field"><span>Accumulated EPF [≤ RM4,000/yr]</span><input type="number" value={f.accumulatedEpf} onChange={numf('accumulatedEpf')} /></label>
+            <label className="field"><span>Accumulated MTD paid</span><input type="number" value={f.accumulatedMtdPaid} onChange={numf('accumulatedMtdPaid')} /></label>
+            <label className="field"><span>Accumulated zakat / fitrah paid</span><input type="number" value={f.accumulatedZakat} onChange={numf('accumulatedZakat')} /></label>
+            <label className="field"><span>Other accumulated deductions (TP3)</span><input type="number" value={f.accumulatedDeductions} onChange={numf('accumulatedDeductions')} /></label>
+          </div>
+        </Section>
+        <Section title="Current month's remuneration" sub="Y1, EPF, BIK & VOLA" open={open.cur} onToggle={() => toggle('cur')}>
+          <div className="form-grid">
+            <label className="field"><span>Current month's remuneration</span><input type="number" value={f.currentRemuneration} onChange={numf('currentRemuneration')} /></label>
+            <label className="field"><span>EPF rate (used if EPF blank)</span><input type="number" step="0.01" value={f.epfRate} onChange={numf('epfRate')} /></label>
+            <label className="field"><span>EPF this month [≤ RM4,000/yr]</span><input type="number" placeholder="auto from rate" value={f.currentEpf} onChange={numf('currentEpf')} /></label>
+            <label className="field"><span>Benefit-In-Kind (BIK)</span><input type="number" value={f.currentBik} onChange={numf('currentBik')} /></label>
+            <label className="field"><span>Value of Living Accommodation (VOLA)</span><input type="number" value={f.currentVola} onChange={numf('currentVola')} /></label>
+          </div>
+        </Section>
+        <Section title="Additional remuneration (current month)" sub={`Total: RM ${rm(totalAdditional)}`} open={open.add} onToggle={() => toggle('add')}>
+          <div className="form-grid">
+            {ADDITIONAL_ITEMS.map((it) => (<label className="field" key={it.id}><span>{it.label}</span><input type="number" value={f[it.id] ?? ''} onChange={numf(it.id)} /></label>))}
+            <label className="field"><span>EPF on additional [≤ RM4,000/yr]</span><input type="number" value={f.addEpf} onChange={numf('addEpf')} /></label>
+          </div>
+        </Section>
+        <Section title="Current month's deduction (TP1)" sub={`Total deductions: RM ${rm(liveTp1)}`} open={open.ded} onToggle={() => toggle('ded')}>
+          {TP1_GROUPS.map((g) => (
+            <div key={g.id} className="ded-group">
+              <div className="ded-h"><span>{g.label}</span><span className="muted">cap RM {rm(g.cap)}</span></div>
+              {g.single ? (
+                <label className="field"><span className="sr">{g.label}</span><input type="number" value={f.deductions[g.id] ?? ''} onChange={setDed(g.id)} /></label>
+              ) : (
+                <div className="form-grid">
+                  {g.items.map((it) => (<label className="field" key={it.id}><span>{it.label}{it.cap ? ` [≤ ${rm(it.cap)}]` : ''}</span><input type="number" value={f.deductions[it.id] ?? ''} onChange={setDed(it.id)} /></label>))}
+                </div>
+              )}
+            </div>
+          ))}
+        </Section>
+        <Section title="Rebate (current month)" sub="Zakat & departure levy" open={open.reb} onToggle={() => toggle('reb')}>
+          <div className="form-grid">
+            <label className="field"><span>Zakat or fitrah</span><input type="number" value={f.zakatCurrentMonth} onChange={numf('zakatCurrentMonth')} /></label>
+            <label className="field"><span>Departure levy (umrah / religious travel)</span><input type="number" value={f.departureLevy} onChange={numf('departureLevy')} /></label>
+          </div>
+        </Section>
+        <div className="row">
+          <button className="btn ghost" onClick={reset}>Reset</button>
+          <div className="spacer" />
+          <button className="btn primary" onClick={calc}>Calculate PCB</button>
+        </div>
+      </div>
+      <div className="card result-sticky">
+        <div className="card-h"><h2>Estimated result</h2></div>
+        <div className="card-pad">
+          {!res ? <div className="muted">Fill in the scenario and calculate to see the full MTD breakdown.</div> : (
+            <div className="result">
+              <div className="result-head">
+                <div><div className="muted" style={{ fontSize: 12 }}>Net PCB — {MONTHS[res.monthNo - 1]} · {res.employeeCategory}</div><div className="big-num">RM {rm(res.estimatedPcbCurrentMonth)}</div></div>
+                <span className={`badge ${res.estimatedPcbCurrentMonth > 0 ? 'req' : 'no'}`}>{res.status}</span>
+              </div>
+              {res.employeeCategory !== 'Resident' && <p className="muted" style={{ margin: '0 0 6px' }}>Flat-rate category — reliefs &amp; deductions are not applied; MTD is a flat rate on remuneration.</p>}
+              <div className="result-block">
+                <ResRow label="Current gross (incl. BIK/VOLA)" value={`RM ${rm(res.currentGross)}`} />
+                <ResRow label="Annual chargeable basis" value={`RM ${rm(res.annualNormalGross)}`} />
+                <ResRow label="Employee EPF (month)" value={`RM ${rm(res.employeeEpf)}`} accent="var(--epf)" />
+              </div>
+              <div className="result-label">Reliefs &amp; deductions (annual)</div>
+              <div className="result-block">
+                <ResRow label="Self" value={`RM ${rm(res.selfRelief)}`} />
+                <ResRow label="Spouse" value={`RM ${rm(res.spouseRelief)}`} />
+                <ResRow label="Child" value={`RM ${rm(res.childRelief)}`} />
+                <ResRow label="Disabled individual" value={`RM ${rm(res.disabledIndividualRelief)}`} />
+                <ResRow label="Disabled spouse" value={`RM ${rm(res.disabledSpouseRelief)}`} />
+                <ResRow label="EPF (relief used)" value={`RM ${rm(res.epfReliefUsed)}`} />
+                <ResRow label="TP1 deductions" value={`RM ${rm(res.tp1Deductions)}`} />
+                <ResRow label="Accumulated deductions" value={`RM ${rm(res.accumulatedDeductions)}`} />
+                <ResRow label="Total deductions" value={`RM ${rm(res.totalDeductions)}`} strong />
+              </div>
+              <div className="result-block">
+                <ResRow label="Chargeable income" value={`RM ${rm(res.estimatedAnnualTaxableIncome)}`} strong />
+                <ResRow label="Tax band" value={res.taxBand} />
+                <ResRow label="Annual tax before rebate" value={`RM ${rm(res.annualTaxBeforeRebate)}`} />
+                <ResRow label="Rebate" value={`RM ${rm(res.taxRebate)}`} />
+                <ResRow label="Annual tax after rebate" value={`RM ${rm(res.annualTaxAfterRebate)}`} strong />
+                <ResRow label="Remaining months (n+1)" value={res.remainingMonths} />
+              </div>
+              {(res.totalAdditional > 0) && (
+                <div className="result-block">
+                  <ResRow label="Additional remuneration" value={`RM ${rm(res.totalAdditional)}`} />
+                  <ResRow label="Net additional" value={`RM ${rm(res.netAdditional)}`} />
+                  <ResRow label="MTD on additional" value={`RM ${rm(res.additionalMtd)}`} accent="var(--pcb)" />
+                </div>
+              )}
+              <div className="result-block">
+                <ResRow label="Normal MTD (month)" value={`RM ${rm(res.normalMtd)}`} />
+                <ResRow label="MTD on additional" value={`RM ${rm(res.additionalMtd)}`} />
+                <ResRow label="Zakat rebate" value={`RM ${rm(res.zakatCurrentMonth)}`} />
+                <ResRow label="Departure levy rebate" value={`RM ${rm(res.departureLevy)}`} />
+                <ResRow label="Net PCB payable (month)" value={`RM ${rm(res.estimatedPcbCurrentMonth)}`} strong accent="var(--pcb)" />
+                <ResRow label="Net salary (month)" value={`RM ${rm(res.netSalary)}`} strong accent="var(--teal)" />
+              </div>
+              {stat && (
+                <div className="result-block">
+                  <div className="result-label">Statutory deductions (month) — employee share</div>
+                  <ResRow label="EPF / KWSP" value={`RM ${rm(stat.epf.employee)}`} accent="var(--epf)" />
+                  <ResRow label="SOCSO (Category 1)" value={`RM ${rm(stat.socso.employee)}`} />
+                  <ResRow label="EIS / SIP" value={`RM ${rm(stat.eis.employee)}`} />
+                  {stat.skbbk.inForce
+                    ? <ResRow label="SOCSO Lindung 24 (SKBBK, Phase 1)" value={`RM ${rm(stat.skbbk.employee)}`} />
+                    : <ResRow label="SOCSO Lindung 24 (SKBBK)" value={`from Jun ${SKBBK_EFFECTIVE.year}`} muted />}
+                  <ResRow label="Total statutory (employee)" value={`RM ${rm(stat.employeeTotal)}`} strong />
+                  <ResRow label="+ PCB this month" value={`RM ${rm(res.estimatedPcbCurrentMonth)}`} accent="var(--pcb)" />
+                  <ResRow label="Take-home (after statutory + PCB)" value={`RM ${rm(round2(res.currentRemuneration + res.totalAdditional - stat.employeeTotal - res.estimatedPcbCurrentMonth))}`} strong accent="var(--teal)" />
+                  <ResRow label="Employer statutory cost (month)" value={`RM ${rm(stat.employerTotal)}`} />
+                  <p className="muted" style={{ margin: '6px 0 0', fontSize: 11 }}>Computed on current cash remuneration (Below-60 Malaysian/PR, SOCSO Cat 1). SKBBK provisional. Full category breakdown is on the Statutory Tables page.</p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TaxRates({ settings, bands }) {
+  const range = (b) => b.upper >= 999999999 ? `${rm(b.lower)} and above` : `${rm(b.lower)} – ${rm(b.upper)}`;
+  const reliefs = [
+    ['Self / individual', settings.selfRelief, 'Always granted'],
+    ['Spouse', settings.spouseRelief, 'Married & spouse not working'],
+    ['Child (per child)', settings.childReliefPerChild, 'Per eligible child'],
+    ['Disabled individual', settings.disabledIndividualRelief, 'Additional, if applicable'],
+    ['Disabled spouse', settings.disabledSpouseRelief, 'Additional, if applicable'],
+    ['EPF + life insurance cap', settings.epfReliefCap, 'Maximum EPF relief per year'],
+  ];
+  return (
+    <div className="grid">
+      <div className="card">
+        <div className="card-h"><h2>Resident progressive tax bands</h2><span className="sub">Chargeable income · tax = base + (income − lower) × rate</span></div>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Band</th><th>Chargeable income (RM)</th><th className="num">Base tax (RM)</th><th className="num">Rate on excess</th></tr></thead>
+            <tbody>{bands.map((b) => (<tr key={b.code}><td><span className="band-chip">{b.code}</span></td><td>{range(b)}</td><td className="num">{rm(b.base)}</td><td className="num">{pct(b.rate)}</td></tr>))}</tbody>
+          </table>
+        </div>
+      </div>
+      <div className="two-col">
+        <div className="card">
+          <div className="card-h"><h2>Statutory reliefs</h2></div>
+          <div className="table-wrap">
+            <table><thead><tr><th>Relief</th><th className="num">Amount (RM)</th><th>Condition</th></tr></thead>
+              <tbody>{reliefs.map(([l, a, c]) => (<tr key={l}><td>{l}</td><td className="num">{rm(a)}</td><td className="muted">{c}</td></tr>))}</tbody>
+            </table>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-h"><h2>Other parameters</h2></div>
+          <div className="table-wrap">
+            <table><tbody>
+              <tr><td>Year of assessment</td><td className="num">{settings.yearOfAssessment}</td></tr>
+              <tr><td>Default EPF employee rate</td><td className="num">{pct(settings.epfEmployeeRate)}</td></tr>
+              <tr><td>Non-resident flat rate</td><td className="num">{pct(settings.nonResidentRate)}</td></tr>
+              <tr><td>Tax rebate threshold</td><td className="num">{rm(settings.taxRebateThreshold)}</td></tr>
+              <tr><td>Tax rebate amount</td><td className="num">{rm(settings.taxRebateAmount)}</td></tr>
+            </tbody></table>
+          </div>
+          <div className="card-pad" style={{ paddingTop: 0 }}><p className="muted" style={{ fontSize: 12 }}>Rebate applies to residents whose chargeable income is at or below the threshold (doubled when a spouse relief is claimed).</p></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const SETTINGS_FIELDS = [
+  ['yearOfAssessment', 'Year of assessment'], ['epfEmployeeRate', 'Default EPF employee rate'],
+  ['epfReliefCap', 'EPF relief cap (RM)'], ['selfRelief', 'Self relief (RM)'], ['spouseRelief', 'Spouse relief (RM)'],
+  ['childReliefPerChild', 'Child relief per child (RM)'], ['disabledIndividualRelief', 'Disabled individual relief (RM)'],
+  ['disabledSpouseRelief', 'Disabled spouse relief (RM)'], ['nonResidentRate', 'Non-resident flat rate'],
+  ['taxRebateThreshold', 'Tax rebate threshold (RM)'], ['taxRebateAmount', 'Tax rebate amount (RM)'],
+];
+function Settings({ settings, onSave }) {
+  const [f, setF] = useState(settings);
+  const [msg, setMsg] = useState('');
+  const set = (k) => (e) => { setMsg(''); setF((p) => ({ ...p, [k]: e.target.value === '' ? '' : Number(e.target.value) })); };
+  const save = () => {
+    const payload = {}; SETTINGS_FIELDS.forEach(([k]) => { payload[k] = Number(f[k]) || 0; });
+    onSave(payload); setMsg('Settings saved. Schedules regenerated with the new values.');
+  };
+  const reset = () => { setF({ ...DEFAULT_SETTINGS }); setMsg('Reset to defaults (click Save to apply).'); };
+  return (
+    <div className="grid">
+      <div className="card">
+        <div className="card-h"><h2>Calculation settings</h2><span className="sub">Reliefs, statutory rates and year of assessment</span></div>
+        <div className="card-pad">
+          <div className="form-grid">
+            {SETTINGS_FIELDS.map(([k, label]) => (<label className="field" key={k}><span>{label}</span><input type="number" step="0.01" value={f[k] ?? ''} onChange={set(k)} /></label>))}
+          </div>
+          {msg && <p style={{ color: 'var(--teal)', fontSize: 13 }}>{msg}</p>}
+          <div className="row">
+            <button className="btn ghost" onClick={reset}>Reset to defaults</button>
+            <div className="spacer" />
+            <button className="btn primary" onClick={save}>Save settings</button>
+          </div>
+          <p className="muted" style={{ fontSize: 12, marginTop: 16 }}>Rates are decimals (e.g. <strong>0.11</strong> = 11%). Saving recomputes all generated payroll rows in this preview.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ===== Statutory contribution tables (range + category) ===== */
+function StatTable({ title, sub, head, rows }) {
+  return (
+    <div className="card">
+      <div className="card-h"><h2>{title}</h2></div>
+      <div className="card-pad">
+        {sub && <p className="muted" style={{ marginTop: 0 }}>{sub}</p>}
+        <div className="table-wrap"><table>
+          <thead><tr>{head.map((h, i) => <th key={i} className={i === 0 ? '' : 'num'}>{h}</th>)}</tr></thead>
+          <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={j === 0 ? '' : 'num'}>{c}</td>)}</tr>)}</tbody>
+        </table></div>
+      </div>
+    </div>
+  );
+}
+function Statutory() {
+  const socso = useMemo(() => socsoTable(), []);
+  const eis = useMemo(() => eisTable(), []);
+  const skbbk = useMemo(() => skbbkTable(), []);
+  const epf = useMemo(() => epfTableRows(500, 10000), []);
+  return (
+    <div className="grid">
+      <StatTable
+        title="EPF / KWSP — rate by category"
+        sub="Third Schedule, EPF Act 1991. Employee share is read from the schedule for wages ≤ RM20,000 (wage taken to the top of its RM20 band, contribution rounded up to the next ringgit); the exact percentage applies above RM20,000. No wage ceiling."
+        head={['Category', 'Employee', 'Employer ≤ RM5,000', 'Employer > RM5,000']}
+        rows={Object.values(EPF_CATEGORIES).map((c) => [c.label, pct1(c.employee), pct1(c.employerLow), pct1(c.employerHigh)])}
+      />
+      <StatTable
+        title="EPF / KWSP — sample monthly contribution (RM)"
+        sub="Indicative amounts at RM500 steps. Foreign-worker rate (2% / 2%) effective October 2025."
+        head={['Monthly wage', 'Employee 11%', 'Employer 13% / 12%', '60+ citizen (er 4%)', 'Foreign (each 2%)']}
+        rows={epf.map((r) => [rm0(r.wage), rm(r.belowEmployee), rm(r.belowEmployer), rm(r.age60Employer), rm(r.foreignEach)])}
+      />
+      <StatTable
+        title="SOCSO / PERKESO — contribution by wage band & category"
+        sub="Category 1 (< 60): Employment Injury + Invalidity — employer 1.75%, employee 0.5%. Category 2 (≥ 60 / certain first-timers): Employment Injury only — employer 1.25%, no employee share. Each component is computed on the band midpoint, rounded to 5 sen. Wage ceiling RM6,000 (from 1 Oct 2024)."
+        head={['Monthly wage', 'Cat 1 employer', 'Cat 1 employee', 'Cat 1 total', 'Cat 2 employer']}
+        rows={socso.map((r) => [r.range, rm(r.cat1Employer), rm(r.cat1Employee), rm(r.cat1Total), rm(r.cat2Employer)])}
+      />
+      <StatTable
+        title="SOCSO Lindung 24 Jam (SKBBK) — employee contribution by band"
+        sub="Skim Kemalangan Bukan Bencana Kerja — 24-hour non-occupational accident scheme, effective 1 June 2026. Fully employee-borne (employer share unchanged); wage ceiling RM6,000. Employee rate phased: Phase 1 0.75%, Phase 2 1.00%, Phase 3 1.25%. PROVISIONAL — confirm against the official PERKESO schedule."
+        head={['Monthly wage', 'Phase 1 (0.75%)', 'Phase 2 (1.00%)', 'Phase 3 (1.25%)']}
+        rows={skbbk.map((r) => [r.range, rm(r.phase1), rm(r.phase2), rm(r.phase3)])}
+      />
+      <StatTable
+        title="EIS / SIP — contribution by wage band"
+        sub="Employment Insurance System (Sistem Insurans Pekerjaan): 0.2% employer + 0.2% employee, ages 18–60. Computed on the band midpoint, rounded to 5 sen. Wage ceiling RM6,000."
+        head={['Monthly wage', 'Employer 0.2%', 'Employee 0.2%', 'Total 0.4%']}
+        rows={eis.map((r) => [r.range, rm(r.employer), rm(r.employee), rm(r.total)])}
+      />
+      <div className="card"><div className="card-pad"><p className="muted" style={{ margin: 0 }}>Sources: KWSP Third Schedule (EPF Act 1991); PERKESO Rate of Contribution (Act 4 &amp; Act 800). Confirm final figures against the official KWSP / PERKESO schedules before submission.</p></div></div>
+    </div>
+  );
+}
+
+/* ===== LHDN statutory file formats (CP8D Pin.2023, e-CP39, PCB detail) ===== */
+const LHDN = (() => {
+  const n = (v) => (Number.isFinite(+v) ? +v : 0);
+  const ringgitOnly = (v) => Math.trunc(n(v));
+  const withSen = (v) => (Math.round(n(v) * 100) / 100).toFixed(2);
+  const ringgitOrBlank = (v) => (n(v) > 0 ? String(ringgitOnly(v)) : '');
+  const senOrBlank = (v) => (n(v) > 0 ? withSen(v) : '');
+  const ddmmyyyy = (d) => { if (!d) return ''; const dt = (d instanceof Date) ? d : new Date(d); if (isNaN(dt)) return ''; const p = (x) => String(x).padStart(2, '0'); return `${p(dt.getUTCDate())}-${p(dt.getUTCMonth() + 1)}-${dt.getUTCFullYear()}`; };
+  const category = (ms = '', spouseWorking) => { const s = String(ms).toLowerCase(); if (s.includes('married') && (s.includes('not working') || spouseWorking === false)) return 2; if (s.includes('married') || s.includes('divorc') || s.includes('widow')) return 3; return 1; };
+  const statusCode = (e = {}) => { if (e.cp8dStatusCode) return Number(e.cp8dStatusCode); if (e.deceased) return 3; if (e.leftMalaysia) return 4; if (e.endDate || e.resignDate || e.active === false) return 2; if (e.isManagement || e.director) return 5; return 1; };
+  const FIELDS = ['name','tin','idPassport','category','taxBorneByEmployer','endOfServiceDate','employeeStatus','numChildren','childRelief','grossRemuneration','bik','vola','esos','taxExemptAllowances','tp1Relief','tp1Zakat','epf','zakatViaSalary','mtd','cp38','medicalInsurance','socso'];
+  const HEADERS = ['Name','TIN','IC/Passport','Category','Tax borne by employer','Date retire/end of contract','Employee status','No. of children','Qualifying child relief','Gross remuneration','Benefits-in-kind (BIK)','Value of living accommodation','ESOS benefit','Tax-exempt allowances','TP1 relief','TP1 zakat','EPF','Zakat via salary','MTD','CP38','Medical insurance','SOCSO'];
+  const record = (r = {}) => {
+    const sc = statusCode(r);
+    const endDate = r.endDate || r.resignDate || (sc === 1 ? new Date(Date.UTC(Number(r.year) || new Date().getUTCFullYear(), 11, 31)) : null);
+    return {
+      name: String(r.name || '').slice(0, 60), tin: String(r.taxNo || '').replace(/\D/g, '').slice(0, 11),
+      idPassport: String(r.icPassport || '').replace(/\s/g, '').slice(0, 12),
+      category: category(r.maritalStatus, r.spouseWorking), taxBorneByEmployer: r.taxBorneByEmployer ? 1 : 2,
+      endOfServiceDate: ddmmyyyy(endDate), employeeStatus: sc,
+      numChildren: Math.trunc(n(r.numChildren)), childRelief: ringgitOnly(r.childRelief),
+      grossRemuneration: ringgitOnly(r.grossRemuneration), bik: ringgitOrBlank(r.bik), vola: ringgitOrBlank(r.vola),
+      esos: ringgitOrBlank(r.esos), taxExemptAllowances: ringgitOrBlank(r.taxExemptAllowances),
+      tp1Relief: ringgitOrBlank(r.tp1Relief), tp1Zakat: senOrBlank(r.tp1Zakat), epf: ringgitOrBlank(r.epf),
+      zakatViaSalary: senOrBlank(r.zakatViaSalary), mtd: withSen(r.mtd), cp38: senOrBlank(r.cp38),
+      medicalInsurance: ringgitOrBlank(r.medicalInsurance), socso: ringgitOrBlank(r.socso),
+    };
+  };
+  const employeesTxt = (recs = []) => recs.map((r) => { const x = record(r); return FIELDS.map((f) => (x[f] == null ? '' : x[f])).join('|'); }).join('\r\n') + '\r\n';
+  const employerTxt = (emp = {}, year) => `${String(emp.eNumber || emp.eno || '').replace(/\D/g, '').slice(0,10)}|${String(emp.name || '').slice(0,80)}|${year}\r\n`;
+  const csv = (recs = []) => { const esc = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }; return [HEADERS.join(','), ...recs.map((r) => { const x = record(r); return FIELDS.map((f) => esc(x[f])).join(','); })].join('\r\n') + '\r\n'; };
+  const empFileName = (emp = {}, year) => `P${String(emp.eNumber || emp.eno || '0000000000').replace(/\D/g, '')}_${year}.txt`;
+  const emrFileName = (emp = {}, year) => `M${String(emp.eNumber || emp.eno || '0000000000').replace(/\D/g, '')}_${year}.txt`;
+  const ECP39_HEADERS = ['No','Employee Name','IC/Passport No','Income Tax No','Remuneration','MTD','MTD for Additional','Zakat','Total'];
+  const ecp39Csv = (rows = [], m, y) => { const esc = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }; const meta = (m && y) ? `# e-CP39 MTD upload — ${String(m).padStart(2, '0')}/${y}\r\n` : ''; return meta + [ECP39_HEADERS.join(','), ...rows.map((r, i) => [i + 1, r.name, String(r.icPassport || '').replace(/\s/g, ''), r.taxNo || '', withSen(r.remuneration), withSen(r.mtd), withSen(r.mtdAdditional || 0), withSen(r.zakat || 0), withSen(r.total != null ? r.total : n(r.mtd))].map(esc).join(',')) ].join('\r\n') + '\r\n'; };
+  const MONTHS = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const pcbText = (emp = {}, fig = {}, year, month) => {
+    const f = (v) => withSen(v); const L = [];
+    L.push('LHDN PCB / MTD CALCULATION — per employee');
+    L.push(`Year of assessment : ${year || ''}   Month : ${MONTHS[month] || month || ''}`);
+    L.push(''); L.push(`Employee    : ${emp.name || ''}`);
+    L.push(`IC/Passport : ${emp.icPassport || ''}    Tax No : ${emp.taxNo || ''}`);
+    L.push(`Category    : ${category(emp.maritalStatus, emp.spouseWorking)}   Status : ${emp.residentStatus || ''}   Children : ${emp.children ?? ''}`);
+    L.push(''); L.push('Annual figures (estimator)');
+    L.push(`  Gross remuneration .......... RM ${f(fig.annualGross)}`);
+    L.push(`  Employee EPF ................ RM ${f(fig.epf)}`);
+    L.push(`  SOCSO ....................... RM ${f(fig.socso)}`);
+    L.push(`  EIS ......................... RM ${f(fig.eis)}`);
+    L.push(`  SKBBK ....................... RM ${f(fig.skbbk)}`);
+    L.push(`  PCB / MTD ................... RM ${f(fig.pcb)}`);
+    L.push(''); L.push('Estimator only — confirm against HASiL e-PCB / e-CP39 before submission.');
+    return L.join('\r\n') + '\r\n';
+  };
+  return { record, employeesTxt, employerTxt, csv, empFileName, emrFileName, ecp39Csv, pcbText, category };
+})();
+
+function downloadTextFile(name, text, mime) {
+  const blob = new Blob([text], { type: (mime || 'text/plain') + ';charset=utf-8;' });
+  const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+/* ===== EA Form (C.P.8A) — annual statement of remuneration ===== */
+function FormLine({ label, value, indent, strong }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '6px 0', borderBottom: '1px solid #EDF0F3', paddingLeft: indent ? 18 : 0 }}>
+      <span style={{ color: strong ? 'var(--ink)' : '#52606D', fontWeight: strong ? 600 : 400, fontSize: 13 }}>{label}</span>
+      <span className="tnum" style={{ fontWeight: strong ? 700 : 500, fontSize: 13 }}>{value}</span>
+    </div>
+  );
+}
+function EAForm({ employees, settings, bands, year }) {
+  const active = employees.filter((e) => e.active);
+  const [id, setId] = useState(active[0] ? active[0].employeeId : '');
+  const [company, setCompany] = useState({ name: 'Your Company Sdn. Bhd.', eno: 'E 1234567890', addr: '' });
+  const [extra, setExtra] = useState({ bonus: 0, arrears: 0, gratuity: 0, esos: 0, bik: 0, vola: 0, pension: 0, taxExempt: 0, zakat: 0, cp38: 0, tp1: 0 });
+  const emp = active.find((e) => e.employeeId === id) || active[0];
+  const fig = useMemo(() => (emp ? annualFigures(emp, settings, bands) : null), [emp, settings, bands]);
+  if (!emp || !fig) return <div className="card"><div className="card-pad muted">Add an active employee to generate an EA Form.</div></div>;
+  const cat = emp.maritalStatus === 'Married' ? (emp.spouseWorking ? 'Married — spouse working' : 'Married — spouse not working') : 'Single';
+  const nv = (v) => (v === '' || v == null ? 0 : Number(v));
+  const grossEmployment = fig.annualGross + nv(extra.bonus) + nv(extra.arrears) + nv(extra.gratuity) + nv(extra.esos) + nv(extra.bik) + nv(extra.vola);
+  const totalGross = grossEmployment + nv(extra.pension);
+  const Ex = ({ k, label }) => <label className="field" style={{ minWidth: 110 }}><span>{label}</span><input type="number" value={extra[k]} onChange={(e) => setExtra((s) => ({ ...s, [k]: e.target.value === '' ? 0 : Number(e.target.value) }))} /></label>;
+  const pcbDownload = () => downloadTextFile(`PCB_${emp.employeeId}_${year}.txt`, LHDN.pcbText(emp, fig, year, 12));
+  return (
+    <div className="grid">
+      <div className="card no-print"><div className="card-pad" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <label className="field" style={{ minWidth: 230 }}><span>Employee</span><select value={id} onChange={(e) => setId(e.target.value)}>{active.map((e) => <option key={e.employeeId} value={e.employeeId}>{e.employeeId} — {e.name}</option>)}</select></label>
+        <label className="field" style={{ minWidth: 200 }}><span>Employer name</span><input value={company.name} onChange={(e) => setCompany({ ...company, name: e.target.value })} /></label>
+        <label className="field" style={{ minWidth: 150 }}><span>Employer's No. (E)</span><input value={company.eno} onChange={(e) => setCompany({ ...company, eno: e.target.value })} /></label>
+        <Ex k="bonus" label="Fees/bonus" /><Ex k="arrears" label="Arrears" /><Ex k="gratuity" label="Gratuity" /><Ex k="esos" label="ESOS" />
+        <Ex k="bik" label="BIK" /><Ex k="vola" label="VOLA" /><Ex k="pension" label="Pension" /><Ex k="taxExempt" label="Exempt allow." /><Ex k="tp1" label="TP1" /><Ex k="cp38" label="CP38" /><Ex k="zakat" label="Zakat" />
+        <button className="btn ghost" onClick={pcbDownload}>PCB file</button>
+        <button className="btn" onClick={() => window.print()}>Print / Save PDF</button>
+      </div></div>
+
+      <div className="card print-area">
+        <div className="card-pad">
+          <div style={{ textAlign: 'center', borderBottom: '2px solid var(--ink)', paddingBottom: 10, marginBottom: 14 }}>
+            <div style={{ fontWeight: 800, letterSpacing: '.04em' }}>BORANG / FORM C.P.8A — [EA]</div>
+            <div style={{ fontSize: 12.5, color: '#52606D' }}>Penyata Saraan Pekerja Swasta bagi Tahun {year}</div>
+            <div style={{ fontSize: 12.5, color: '#52606D' }}>Statement of Remuneration from Employment for the Year {year} (Private Sector)</div>
+          </div>
+          <div className="two-col-wide" style={{ gap: 24 }}>
+            <div>
+              <div className="result-label">A · Maklumat Majikan / Employer's Particulars</div>
+              <FormLine label="Nama Majikan / Employer's name" value={company.name} />
+              <FormLine label="No. Majikan / Employer's No. E" value={company.eno} />
+              <div className="result-label" style={{ marginTop: 14 }}>B · Maklumat Pekerja / Employee's Particulars</div>
+              <FormLine label="1. Nama / Name" value={emp.name} />
+              <FormLine label="2. No. K.P. Baru / New I.C. No." value={emp.icPassport || '—'} />
+              <FormLine label="3. No. Cukai Pendapatan / Income Tax No." value={emp.taxNo || '—'} />
+              <FormLine label="4. No. Pekerja / Employee No." value={emp.employeeId} />
+              <FormLine label="5. Jawatan / Designation" value={emp.designation || '—'} />
+              <FormLine label="6. Taraf Mastautin / Residence status" value={emp.residentStatus} />
+              <FormLine label="7. Taraf & Bil. anak / Status & children" value={`${cat} · ${emp.children}`} />
+
+              <div className="result-label" style={{ marginTop: 14 }}>E · Caruman & Potongan / Contributions &amp; Deductions</div>
+              <FormLine label="Jumlah PCB / Total MTD (excl. CP38)" value={`RM ${rm(fig.pcb)}`} strong />
+              <FormLine label="Jumlah CP38 / Total CP38" value={`RM ${rm(nv(extra.cp38))}`} />
+              <FormLine label="Caruman KWSP pekerja / Employee's EPF" value={`RM ${rm(fig.epf)}`} />
+              <FormLine label="Caruman PERKESO pekerja / Employee's SOCSO" value={`RM ${rm(fig.socso)}`} />
+              <FormLine label="Caruman SIP pekerja / Employee's EIS" value={`RM ${rm(fig.eis)}`} />
+              <FormLine label="SKBBK (Lindung 24 Jam) / employee" value={`RM ${rm(fig.skbbk)}`} />
+              <FormLine label="Zakat potongan gaji / Zakat via salary" value={`RM ${rm(nv(extra.zakat))}`} />
+              <FormLine label="Pelepasan TP1 / TP1 reliefs claimed" value={`RM ${rm(nv(extra.tp1))}`} />
+            </div>
+            <div>
+              <div className="result-label">C · Pendapatan Penggajian / Employment Income</div>
+              <FormLine label="1.(a) Gaji, upah, cuti / Salary, wages, leave pay" value={`RM ${rm(fig.annualGross)}`} />
+              <FormLine label="1.(b) Fi, komisen, bonus / Fees, commission, bonus" value={`RM ${rm(nv(extra.bonus))}`} indent />
+              <FormLine label="1.(c) Tunggakan & lain-lain / Arrears & others" value={`RM ${rm(nv(extra.arrears))}`} indent />
+              <FormLine label="1.(d) Gratuiti / Gratuity" value={`RM ${rm(nv(extra.gratuity))}`} indent />
+              <FormLine label="1.(e) ESOS / Share option benefit" value={`RM ${rm(nv(extra.esos))}`} indent />
+              <FormLine label="2. Manfaat berupa barangan / Benefits-in-kind (BIK)" value={`RM ${rm(nv(extra.bik))}`} />
+              <FormLine label="3. Nilai tempat kediaman / VOLA" value={`RM ${rm(nv(extra.vola))}`} />
+              <FormLine label="Jumlah Pendapatan Penggajian / Total Employment Income" value={`RM ${rm(grossEmployment)}`} strong />
+
+              <div className="result-label" style={{ marginTop: 14 }}>D · Pencen & Lain-lain / Pension &amp; Others</div>
+              <FormLine label="Pencen, anuiti / Pension, annuity" value={`RM ${rm(nv(extra.pension))}`} />
+              <FormLine label="Jumlah Pendapatan Kasar / Total Gross Income" value={`RM ${rm(totalGross)}`} strong />
+
+              <div className="result-label" style={{ marginTop: 14 }}>F · Elaun Dikecualikan Cukai / Tax-Exempt Allowances</div>
+              <FormLine label="Jumlah elaun dikecualikan / Total exempt allowances" value={`RM ${rm(nv(extra.taxExempt))}`} />
+            </div>
+          </div>
+          <p className="muted" style={{ marginTop: 14, fontSize: 11 }}>Salary/EPF/PCB are estimator-derived (gross × 12; PCB from the 12-month schedule; statutory annualised). Other line items are entered above. Section letters follow the current LHDN C.P.8A layout — reconcile EA ⇄ CP8D ⇄ Form E and confirm against HASiL e-Data Praisi / e-Filing before issuing.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ===== CP8D — Statement of Remuneration of Employees (with Form E) ===== */
+function CP8D({ employees, settings, bands, year }) {
+  const active = employees.filter((e) => e.active);
+  const [company, setCompany] = useState({ name: 'Your Company Sdn. Bhd.', eno: 'E 1234567890' });
+  const rows = useMemo(() => active.map((e) => ({ e, f: annualFigures(e, settings, bands) })), [active, settings, bands]);
+  const tot = rows.reduce((a, { f }) => ({ gross: a.gross + f.annualGross, epf: a.epf + f.epf, pcb: a.pcb + f.pcb }), { gross: 0, epf: 0, pcb: 0 });
+  const cp8dInputs = () => rows.map(({ e, f }) => ({
+    year, name: e.name, taxNo: e.taxNo, icPassport: e.icPassport, maritalStatus: e.maritalStatus, spouseWorking: e.spouseWorking,
+    taxBorneByEmployer: e.taxBorneByEmployer, endDate: e.endDate || e.resignDate, cp8dStatusCode: e.cp8dStatusCode,
+    isManagement: e.isManagement || e.director, deceased: e.deceased, leftMalaysia: e.leftMalaysia, active: e.active,
+    numChildren: e.children || 0, childRelief: (e.children || 0) * 2000,
+    grossRemuneration: f.annualGross, epf: f.epf, socso: f.socso, mtd: f.pcb, zakatViaSalary: 0,
+  }));
+  const ecp39Inputs = () => rows.map(({ e, f }) => ({ name: e.name, icPassport: e.icPassport, taxNo: e.taxNo, remuneration: f.annualGross / 12, mtd: f.pcb / 12, zakat: 0 }));
+  const emp = { name: company.name, eno: company.eno };
+  const exTxt = () => downloadTextFile(LHDN.empFileName(emp, year), LHDN.employeesTxt(cp8dInputs()));
+  const exCsv = () => downloadTextFile(`CP8D_${year}.csv`, LHDN.csv(cp8dInputs()), 'text/csv');
+  const exEmployer = () => downloadTextFile(LHDN.emrFileName(emp, year), LHDN.employerTxt(emp, year));
+  const exEcp39 = () => downloadTextFile(`eCP39_${year}.csv`, LHDN.ecp39Csv(ecp39Inputs(), 12, year), 'text/csv');
+  return (
+    <div className="grid">
+      <div className="card no-print"><div className="card-pad" style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+        <label className="field" style={{ minWidth: 200 }}><span>Employer name</span><input value={company.name} onChange={(e) => setCompany({ ...company, name: e.target.value })} /></label>
+        <label className="field" style={{ minWidth: 150 }}><span>Employer's No. (E)</span><input value={company.eno} onChange={(e) => setCompany({ ...company, eno: e.target.value })} /></label>
+        <div className="spacer" />
+        <button className="btn ghost" onClick={exTxt}>CP8D .txt (e-Data Praisi)</button>
+        <button className="btn ghost" onClick={exCsv}>CP8D .csv</button>
+        <button className="btn ghost" onClick={exEmployer}>Employer .txt</button>
+        <button className="btn ghost" onClick={exEcp39}>e-CP39 CSV</button>
+        <button className="btn" onClick={() => window.print()}>Print / Save PDF</button>
+      </div></div>
+      <div className="card print-area">
+        <div className="card-h"><h2>C.P.8D — Maklumat Saraan Pekerja {year}</h2></div>
+        <div className="card-pad">
+          <div className="table-wrap"><table>
+            <thead><tr>
+              <th className="num">No.</th><th>Nama / Name</th><th>No. Cukai / Tax No.</th><th>No. K.P. / Passport</th><th>Taraf / Status</th>
+              <th className="num">Saraan Kasar / Gross (RM)</th><th className="num">KWSP / EPF (RM)</th><th className="num">PCB / MTD (RM)</th><th className="num">Zakat (RM)</th>
+            </tr></thead>
+            <tbody>
+              {rows.map(({ e, f }, i) => (
+                <tr key={e.employeeId}>
+                  <td className="num">{i + 1}</td><td>{e.name}</td><td>{e.taxNo || '—'}</td><td>{e.icPassport || '—'}</td>
+                  <td>{e.maritalStatus === 'Married' ? (e.spouseWorking ? 'Married/WW' : 'Married') : 'Single'}</td>
+                  <td className="num">{rm(f.annualGross)}</td><td className="num">{rm(f.epf)}</td><td className="num">{rm(f.pcb)}</td><td className="num">0.00</td>
+                </tr>
+              ))}
+              <tr style={{ fontWeight: 700, borderTop: '2px solid var(--ink)' }}>
+                <td colSpan={5}>Jumlah / Total ({rows.length} pekerja)</td>
+                <td className="num">{rm(tot.gross)}</td><td className="num">{rm(tot.epf)}</td><td className="num">{rm(tot.pcb)}</td><td className="num">0.00</td>
+              </tr>
+            </tbody>
+          </table></div>
+          <p className="muted" style={{ marginTop: 12, fontSize: 11 }}>Estimator-derived annual figures (gross × 12; PCB from the 12-month schedule). Add BIK, allowances, SOCSO/EIS columns and zakat as required by the official CP8D / e-Data Praisi layout before submission.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ImportExport({ employees, settings, bands }) {
+  const IO = PCBIO;
+  const [fileName, setFileName] = useState('');
+  const [parsed, setParsed] = useState([]);
+  const [results, setResults] = useState([]);
+  const [warnings, setWarnings] = useState([]);
+  const [err, setErr] = useState('');
+  const [msg, setMsg] = useState('');
+  const hasXLSX = typeof window !== 'undefined' && window.XLSX;
+
+  const download = (name, blob) => { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500); };
+  const csvBlob = (headers, rows) => new Blob(['\uFEFF' + IO.toCSV(headers, rows)], { type: 'text/csv;charset=utf-8;' });
+
+  const compute = (rows) => {
+    const mapped = rows.map((r) => IO.rowToInput(r)).filter(({ input }) => input.name || input.currentRemuneration || input.accumulatedRemuneration || input.addBonus);
+    if (!mapped.length) { setErr('No employee rows found. Check that the header row matches the template.'); setParsed([]); setResults([]); return; }
+    const warns = []; mapped.forEach(({ meta, warnings: w }, i) => w.forEach((x) => warns.push('Row ' + (i + 1) + ' (' + (meta.empId || '') + '): ' + x)));
+    const res = mapped.map((m) => calculateMtdFull(m.input, settings, bands));
+    setParsed(mapped); setResults(res); setWarnings(warns); setErr(''); setMsg('Calculated PCB for ' + res.length + ' employee row(s).');
+  };
+
+  const onFile = (e) => {
+    const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
+    setFileName(file.name); setMsg(''); setErr('');
+    if (/\.csv$/i.test(file.name)) { file.text().then((t) => compute(IO.parseCSV(t))).catch((x) => setErr('Could not read file: ' + x.message)); }
+    else if (hasXLSX) { file.arrayBuffer().then((buf) => { const wb = window.XLSX.read(buf, { type: 'array' }); const ws = wb.Sheets['PCB Import'] || wb.Sheets[wb.SheetNames[0]]; compute(window.XLSX.utils.sheet_to_json(ws, { defval: '', raw: true })); }).catch((x) => setErr('Could not read file: ' + x.message)); }
+    else setErr('Excel reading needs the spreadsheet library (still loading / offline). Please upload a .csv instead.');
+  };
+
+  const downloadTemplate = (fmt) => {
+    if (fmt === 'csv') return download('PCB_Import_Template.csv', csvBlob(IO.TEMPLATE_HEADERS, IO.SAMPLE_ROWS));
+    if (!hasXLSX) return setErr('Excel export needs the spreadsheet library (still loading / offline). Use CSV.');
+    const X = window.XLSX; const wb = X.utils.book_new();
+    const aoa = [IO.TEMPLATE_HEADERS, ...IO.SAMPLE_ROWS.map((r) => IO.TEMPLATE_HEADERS.map((h) => r[h] != null ? r[h] : ''))];
+    const ws = X.utils.aoa_to_sheet(aoa); ws['!cols'] = IO.TEMPLATE_HEADERS.map((h) => ({ wch: Math.max(12, Math.min(28, h.length + 3)) }));
+    X.utils.book_append_sheet(wb, ws, 'PCB Import');
+    const guide = [['Column', 'Section', 'Type', 'Cap / allowed', 'Description']];
+    IO.IMPORT_COLUMNS.forEach((c) => guide.push([c.header, IO.GROUPS[c.group], c.type, c.options ? c.options.join(' | ') : (c.cap != null ? 'cap ' + c.cap : ''), c.desc]));
+    const gws = X.utils.aoa_to_sheet(guide); gws['!cols'] = [{ wch: 26 }, { wch: 34 }, { wch: 8 }, { wch: 40 }, { wch: 64 }];
+    X.utils.book_append_sheet(wb, gws, 'Field Guide');
+    X.writeFile(wb, 'PCB_Import_Template.xlsx');
+  };
+
+  const exportResults = (fmt) => {
+    const rows = parsed.map((p, i) => ({ ...IO.inputToRow(p.input, p.meta), ...IO.resultRow(results[i] || {}) }));
+    if (fmt === 'csv') return download('pcb_results.csv', csvBlob(IO.FULL_HEADERS, rows));
+    if (!hasXLSX) return setErr('Excel export needs the spreadsheet library. Use CSV.');
+    const X = window.XLSX; const wb = X.utils.book_new(); const ws = X.utils.json_to_sheet(rows, { header: IO.FULL_HEADERS }); ws['!cols'] = IO.FULL_HEADERS.map((h) => ({ wch: Math.max(12, Math.min(26, h.length + 2)) })); X.utils.book_append_sheet(wb, ws, 'PCB Results'); X.writeFile(wb, 'pcb_results.xlsx');
+  };
+
+  const exportRoster = (fmt) => {
+    const rows = employees.filter((e) => e.active).map((e) => IO.employeeToImportRow(e));
+    if (!rows.length) return setErr('No employees to export.');
+    if (fmt === 'csv') return download('roster_pcb_import.csv', csvBlob(IO.TEMPLATE_HEADERS, rows));
+    if (!hasXLSX) return setErr('Excel export needs the spreadsheet library. Use CSV.');
+    const X = window.XLSX; const wb = X.utils.book_new(); const ws = X.utils.json_to_sheet(rows, { header: IO.TEMPLATE_HEADERS }); ws['!cols'] = IO.TEMPLATE_HEADERS.map((h) => ({ wch: Math.max(12, Math.min(28, h.length + 3)) })); X.utils.book_append_sheet(wb, ws, 'PCB Import'); X.writeFile(wb, 'roster_pcb_import.xlsx'); setMsg('Exported ' + rows.length + ' employee(s) in import format.');
+  };
+
+  const totals = results.reduce((a, r) => ({ gross: a.gross + (r.currentGross || 0), epf: a.epf + (r.employeeEpf || 0), pcb: a.pcb + (r.estimatedPcbCurrentMonth || 0), net: a.net + (r.netSalary || 0) }), { gross: 0, epf: 0, pcb: 0, net: 0 });
+
+  return (
+    <div className="grid">
+      <div className="note">Import a whole roster — accumulated (previous-month / previous-employer) figures plus the current month — and calculate everyone's PCB / MTD at once. Download the template, fill one employee per row, then upload it (.xlsx or .csv). Required columns: name, month, category, marital_status, current_remuneration.{!hasXLSX ? ' (Excel library still loading — CSV always works.)' : ''}</div>
+
+      <div className="card"><div className="card-h"><h2>1 · Template &amp; export</h2></div><div className="card-pad row" style={{ gap: 10 }}>
+        <button className="btn" onClick={() => downloadTemplate('xlsx')}>⬇ Template (XLSX)</button>
+        <button className="btn" onClick={() => downloadTemplate('csv')}>⬇ Template (CSV)</button>
+        <button className="btn" onClick={() => exportRoster('xlsx')}>⬇ Export sample roster (XLSX)</button>
+      </div></div>
+
+      <div className="card"><div className="card-h"><h2>2 · Import &amp; calculate</h2></div><div className="card-pad">
+        <label className="btn primary" style={{ cursor: 'pointer', display: 'inline-block' }}>⬆ Upload filled template (.xlsx / .csv)<input type="file" accept=".xlsx,.xls,.csv" onChange={onFile} style={{ display: 'none' }} /></label>
+        {fileName ? <span className="muted" style={{ marginLeft: 12 }}>{fileName}</span> : null}
+        {msg ? <div style={{ color: 'var(--teal)', fontSize: 13, marginTop: 10 }}>{msg}</div> : null}
+        {err ? <div className="error" style={{ marginTop: 10 }}>{err}</div> : null}
+        {warnings.length > 0 ? (<details style={{ marginTop: 10 }}><summary className="muted" style={{ cursor: 'pointer', fontSize: 12 }}>{warnings.length} cap warning(s)</summary><ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 12, color: 'var(--muted)' }}>{warnings.slice(0, 50).map((w, i) => <li key={i}>{w}</li>)}</ul></details>) : null}
+      </div></div>
+
+      {results.length > 0 ? (<div className="card">
+        <div className="card-h"><h2>3 · Results — {results.length} employee(s)</h2><div className="row" style={{ gap: 8 }}><button className="btn sm" onClick={() => exportResults('xlsx')}>⬇ Results (XLSX)</button><button className="btn sm" onClick={() => exportResults('csv')}>⬇ Results (CSV)</button></div></div>
+        <div className="table-wrap"><table>
+          <thead><tr><th>No.</th><th>Employee</th><th className="num">Month</th><th>Category</th><th className="num">Gross (RM)</th><th className="num">EPF (RM)</th><th className="num">Chargeable (RM)</th><th>Band</th><th className="num">PCB (RM)</th><th className="num">Net (RM)</th><th>Status</th></tr></thead>
+          <tbody>
+            {results.map((r, i) => { const m = parsed[i] ? parsed[i].meta : {}; const inp = parsed[i] ? parsed[i].input : {}; return (
+              <tr key={i}><td>{i + 1}</td><td><strong>{inp.name || m.empId || '—'}</strong>{m.empId && inp.name ? <span className="muted" style={{ display: 'block', fontSize: 12 }}>{m.empId}</span> : null}</td><td className="num">{r.monthNo}</td><td>{r.employeeCategory}</td><td className="num">{rm(r.currentGross)}</td><td className="num">{rm(r.employeeEpf)}</td><td className="num">{rm(r.estimatedAnnualTaxableIncome)}</td><td><span className="band-chip">{r.taxBand}</span></td><td className="num pcb-num">{rm(r.estimatedPcbCurrentMonth)}</td><td className="num pos">{rm(r.netSalary)}</td><td><span className={'badge ' + (r.estimatedPcbCurrentMonth > 0 ? 'req' : 'no')}>{r.status}</span></td></tr>
+            ); })}
+            <tr style={{ fontWeight: 700, borderTop: '2px solid var(--ink)' }}><td colSpan={4}>Total</td><td className="num">{rm(totals.gross)}</td><td className="num">{rm(totals.epf)}</td><td></td><td></td><td className="num pcb-num">{rm(totals.pcb)}</td><td className="num pos">{rm(totals.net)}</td><td></td></tr>
+          </tbody>
+        </table></div>
+        <div className="card-pad" style={{ paddingTop: 0 }}><p className="muted" style={{ margin: 0, fontSize: 11 }}>Estimator output computed in your browser. The export echoes every input column plus the calculated result columns. Confirm against HASiL e-PCB / e-CP39.</p></div>
+      </div>) : null}
+    </div>
+  );
+}
+
+function App() {
+  const [view, setView] = useState('dashboard');
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [bands] = useState(DEFAULT_TAX_BANDS);
+  const [employees, setEmployees] = useState(SAMPLE_EMPLOYEES);
+  const [payroll, setPayroll] = useState(() => buildPayroll(SAMPLE_EMPLOYEES, DEFAULT_SETTINGS, DEFAULT_TAX_BANDS));
+
+  const ya = settings.yearOfAssessment;
+  const [title, sub] = TITLES[view];
+  const dashboard = useMemo(() => computeDashboard(payroll, employees), [payroll, employees]);
+
+  const saveEmployee = (emp, isEdit) => {
+    const next = isEdit ? employees.map((e) => (e.employeeId === emp.employeeId ? emp : e))
+                        : [...employees, emp];
+    setEmployees(next);
+    setPayroll(buildPayroll(next, settings, bands));
+  };
+  const deleteEmployee = (id) => {
+    const next = employees.filter((e) => e.employeeId !== id);
+    setEmployees(next);
+    setPayroll(buildPayroll(next, settings, bands));
+  };
+  const saveSettings = (next) => { setSettings(next); setPayroll(buildPayroll(employees, next, bands)); };
+
+  return (
+    <div className="app">
+      <Sidebar view={view} onNavigate={setView} />
+      <div className="main">
+        <div className="preview-ribbon">Interactive preview · runs entirely in your browser with sample data · the downloadable project uses React + Express + MongoDB</div>
+        <div className="topbar">
+          <div><h1>{title}</h1><p>{sub}</p></div>
+          <span className="ya-pill">Year of Assessment {ya}</span>
+        </div>
+        <div className="content">
+          {view === 'dashboard' && <Dashboard data={dashboard} year={ya} />}
+          {view === 'employees' && <Employees list={employees} onSave={saveEmployee} onDelete={deleteEmployee} />}
+          {view === 'payroll' && <Payroll records={payroll} employees={employees} year={ya} onRegenerate={() => setPayroll(buildPayroll(employees, settings, bands))} onClear={() => setPayroll([])} />}
+          {view === 'calculator' && <Calculator settings={settings} bands={bands} year={ya} />}
+          {view === 'importexport' && <ImportExport employees={employees} settings={settings} bands={bands} />}
+          {view === 'eaform' && <EAForm employees={employees} settings={settings} bands={bands} year={ya} />}
+          {view === 'cp8d' && <CP8D employees={employees} settings={settings} bands={bands} year={ya} />}
+          {view === 'taxrates' && <TaxRates settings={settings} bands={bands} />}
+          {view === 'statutory' && <Statutory settings={settings} />}
+          {view === 'settings' && <Settings settings={settings} onSave={saveSettings} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
